@@ -54,6 +54,8 @@ if (cfg && cfg.apiKey && !cfg.apiKey.startsWith('PASTE')) {
   async function checkBan(uid) { try { const s = await getDoc(doc(db, 'bans', uid)); return s.exists() ? activeBan(s.data()) : null; } catch (e) { return null; } }
   let unwatch = null;
   function watchBan(uid, cb) { if (unwatch) unwatch(); unwatch = onSnapshot(doc(db, 'bans', uid), s => cb(s.exists() ? activeBan(s.data()) : null), () => {}); }
+  let unEdit = null;
+  function watchEdits(uid, cb) { if (unEdit) unEdit(); unEdit = onSnapshot(doc(db, 'edits', uid), s => { if (s.exists()) cb(s.data()); }, () => {}); }
   const normPhone = p => String(p || '').replace(/[^\d]/g, '').replace(/^972/, '0');
   async function isBlocked(email, phone) {
     const keys = []; if (email) keys.push('e:' + email.trim().toLowerCase()); if (phone) keys.push('p:' + normPhone(phone));
@@ -85,7 +87,7 @@ if (cfg && cfg.apiKey && !cfg.apiKey.startsWith('PASTE')) {
   window.HEDAuth = {
     ready: true, native, platform,
     providers: native ? enabled.filter(p => p === 'Google' || p === 'Facebook') : enabled,
-    checkBan, watchBan, isBlocked, signIn, signUpEmail, signInEmail, resetPassword, reloadUser, resendVerify, load, save, track,
+    checkBan, watchBan, watchEdits, isBlocked, signIn, signUpEmail, signInEmail, resetPassword, reloadUser, resendVerify, load, save, track,
     signOut: () => { signOut(auth).catch(() => {}); if (FA) FA.signOut().catch(() => {}); },
     current: () => auth.currentUser
   };

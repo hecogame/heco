@@ -94,8 +94,21 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabu
 .sus{display:inline-block;margin-inline-start:6px;font-size:11px;font-weight:800;color:#2a1533;background:var(--acc);border-radius:999px;padding:0 7px}
 .act.unban{background:rgba(74,214,109,.14);color:var(--grn);border:1px solid rgba(74,214,109,.4)}
 .st-b{color:var(--hot);font-weight:700}.st-ok{color:var(--grn)}
-#dlg{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(5,2,8,.7);padding:18px}
-#dlg.on{display:flex}
+#dlg,.dlgw{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(5,2,8,.7);padding:18px}
+#dlg.on,.dlgw.on{display:flex}
+.dlgw .box{width:100%;max-width:520px;max-height:92vh;overflow-y:auto;background:var(--card2);border:1px solid var(--line);border-radius:22px;padding:20px;display:grid;gap:12px}
+.dlgw h3{margin:0;font-size:22px;font-weight:900}
+.dlgw label{display:grid;gap:4px;font-weight:600;font-size:14px}
+.dlgw input:not([type=checkbox]){font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:#fff;width:100%}
+.dlgw .ck{display:flex;gap:8px;align-items:center;font-weight:500}
+.dlgw .row{display:flex;gap:10px}
+.eg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.quick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--mut)}
+.quick button{border:1px solid var(--line);border-radius:999px;padding:6px 12px;min-height:36px;font-weight:700;color:#fff;background:rgba(255,255,255,.06)}
+.go.ok{background:var(--grn);color:#0b2a12}
+.act.edit{background:rgba(92,200,255,.14);color:var(--blu);border:1px solid rgba(92,200,255,.4)}
+.dlgw .go,.dlgw .no{border-radius:12px;min-height:46px;padding:0 18px;font-weight:800}
+.dlgw .no{background:rgba(255,255,255,.08)}
 #dlg .box{width:100%;max-width:440px;background:var(--card2);border:1px solid var(--line);border-radius:22px;padding:20px;display:grid;gap:12px}
 #dlg h3{margin:0;font-size:22px;font-weight:900}
 #dlg label{display:grid;gap:4px;font-weight:600;font-size:14px}
@@ -122,7 +135,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabu
       <div class="bars" id="eco" style="margin-top:14px"></div></div>
     <div class="card"><h3>אתר ההורדה</h3><p class="s">מכל הזמנים</p><div class="bars" id="fun"></div></div>
     <div class="card" style="grid-column:1/-1"><h3>השחקנים המובילים</h3><p class="s">20 השחקנים בשלב הגבוה ביותר. פרטי הקשר גלויים רק לך.</p><div class="scroll"><table><thead><tr><th>#</th><th>שם</th><th>אימייל</th><th>טלפון</th><th>שלב</th><th>כוכבים</th><th>זמן משחק</th><th>משחקים</th><th>מכשיר</th><th>חשבון</th><th>נראה לאחרונה</th></tr></thead><tbody id="top"></tbody></table></div></div>
-    <div class="card" style="grid-column:1/-1"><h3>כל השחקנים</h3><p class="s">חיפוש לפי שם, אימייל או טלפון. מכאן אפשר לחסום שחקן או לבטל חסימה.</p>
+    <div class="card" style="grid-column:1/-1"><h3>כל השחקנים</h3><p class="s">חיפוש לפי שם, אימייל או טלפון. מכאן אפשר לערוך חשבון, לחסום שחקן או למחוק אותו.</p>
       <input id="q" class="srch" type="search" placeholder="חיפוש שחקן…" aria-label="חיפוש שחקן">
       <div class="scroll"><table><thead><tr><th>שם</th><th>אימייל</th><th>טלפון</th><th>שלב</th><th>נראה לאחרונה</th><th>מצב</th><th></th><th></th></tr></thead><tbody id="all"></tbody></table></div><p class="note" id="allN"></p></div>
     <div class="card" style="grid-column:1/-1"><h3>שחקנים חסומים</h3><p class="s">כל החסימות הפעילות והסיבה שלהן</p><div class="scroll"><table><thead><tr><th>שם</th><th>אימייל</th><th>סיבה</th><th>עד</th><th>נחסם</th><th></th></tr></thead><tbody id="bans"></tbody></table></div></div>
@@ -131,6 +144,23 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabu
   </div>
 </div></main>
 
+<div id="edl" class="dlgw" role="dialog" aria-modal="true" aria-labelledby="eT"><div class="box">
+  <h3 id="eT">עריכת חשבון</h3><p class="note" id="eWho" style="margin:0"></p>
+  <div class="eg">
+    <label>שם שחקן<input id="eN" maxlength="14"></label>
+    <label>טלפון<input id="eP" maxlength="20" dir="ltr"></label>
+    <label>שלב<input id="eL" type="number" min="1" max="10000"></label>
+    <label>מטבעות<input id="eC" type="number" min="0"></label>
+    <label>יהלומים<input id="eG" type="number" min="0"></label>
+    <label>מגנים במלאי<input id="eS" type="number" min="0" max="999"></label>
+    <label>תוספות זמן במלאי<input id="eTm" type="number" min="0" max="999"></label>
+  </div>
+  <div class="quick"><span>הוספה מהירה:</span><button data-q="eG:10">+10 💎</button><button data-q="eG:100">+100 💎</button><button data-q="eC:1000">+1,000 מטבעות</button><button data-q="eL:10">+10 שלבים</button></div>
+  <label class="ck"><input type="checkbox" id="eK"> לפתוח לשחקן את כל הסקינים</label>
+  <label>הודעה לשחקן (לא חובה)<input id="eM" maxlength="120" placeholder="למשל: מתנה על הבאג שמצאת!"></label>
+  <div class="err" id="eE"></div>
+  <div class="row"><button class="go ok" id="eGo">שמור שינויים</button><button class="no" id="eNo">ביטול</button></div>
+</div></div>
 <div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dT"><div class="box">
   <h3 id="dT">חסימת שחקן</h3><p class="note" id="dWho" style="margin:0"></p>
   <label>סיבה (השחקן יראה אותה)<textarea id="dR" rows="2" maxlength="200" placeholder="למשל: שימוש בשם פוגעני"></textarea></label>
@@ -176,7 +206,7 @@ function renderPlayers() {
   const q = $('q').value.trim().toLowerCase();
   const rows = PL.filter(p => !q || [p.name, p.email, p.phone].some(v => String(v || '').toLowerCase().includes(q))).sort((a, b) => ms(b.updated) - ms(a.updated));
   $('all').innerHTML = rows.slice(0, 200).map(p => { const b = isBan(p.id);
-    return `<tr><td>${esc(p.name || '—')}</td><td dir="ltr">${esc(p.email || '')}</td><td dir="ltr">${esc(p.phone || '')}</td><td>${N(p.lvl)}</td><td>${ago(ms(p.updated))}</td><td>${b ? `<span class="st-b">חסום${b.until ? ' עד ' + fmtD(b.until) : ''}</span>` : '<span class="st-ok">פעיל</span>'}${suspect(p).length ? `<span class="sus" title="${esc(suspect(p).join(' · '))}">חשוד</span>` : ''}</td><td>${b ? `<button class="act unban" data-un="${esc(p.id)}">בטל חסימה</button>` : `<button class="act ban" data-ban="${esc(p.id)}">חסום</button>`}</td><td><button class="act del" data-del="${esc(p.id)}">מחק</button></td></tr>`; }).join('') || '<tr><td colspan="8">לא נמצאו שחקנים</td></tr>';
+    return `<tr><td>${esc(p.name || '—')}</td><td dir="ltr">${esc(p.email || '')}</td><td dir="ltr">${esc(p.phone || '')}</td><td>${N(p.lvl)}</td><td>${ago(ms(p.updated))}</td><td>${b ? `<span class="st-b">חסום${b.until ? ' עד ' + fmtD(b.until) : ''}</span>` : '<span class="st-ok">פעיל</span>'}${suspect(p).length ? `<span class="sus" title="${esc(suspect(p).join(' · '))}">חשוד</span>` : ''}</td><td>${b ? `<button class="act unban" data-un="${esc(p.id)}">בטל חסימה</button>` : `<button class="act ban" data-ban="${esc(p.id)}">חסום</button>`}</td><td style="white-space:nowrap"><button class="act edit" data-edit="${esc(p.id)}">ערוך</button> <button class="act del" data-del="${esc(p.id)}">מחק</button></td></tr>`; }).join('') || '<tr><td colspan="8">לא נמצאו שחקנים</td></tr>';
   $('allN').textContent = rows.length > 200 ? `מוצגים 200 מתוך ${N(rows.length)}. חפש כדי למצוא שחקן מסוים.` : `${N(rows.length)} שחקנים`;
   const act = Object.entries(BANS).filter(([id, b]) => isBan(id) && !b.deleted);
   $('arch').innerHTML = ARCH.sort((a, b) => (b.archivedAt || 0) - (a.archivedAt || 0)).map(a => `<tr><td>${esc(a.name || '—')}</td><td dir="ltr">${esc(a.email || '')}</td><td dir="ltr">${esc(a.phone || '')}</td><td>${N(a.lvl)}</td><td>${ago(a.archivedAt)}</td><td style="white-space:nowrap"><button class="act unban" data-restore="${esc(a.id)}">שחזר</button> <button class="act purge" data-purge="${esc(a.id)}">מחק לצמיתות</button></td></tr>`).join('') || '<tr><td colspan="6">הארכיון ריק</td></tr>';
@@ -187,6 +217,8 @@ document.addEventListener('click', async e => {
   const bb = e.target.closest('[data-ban]'), ub = e.target.closest('[data-un]');
   if (bb) { target = PL.find(p => p.id === bb.dataset.ban); $('dWho').textContent = (target.name || '—') + (target.email ? ' · ' + target.email : ''); $('dR').value = ''; $('dE').textContent = ''; $('dlg').classList.add('on'); $('dR').focus(); }
   if (ub) { if (!confirmUn(ub)) return; await unban(ub.dataset.un); }
+  const eb = e.target.closest('[data-edit]'); if (eb) openEdit(eb.dataset.edit);
+  const qb = e.target.closest('[data-q]'); if (qb) { const [f, n] = qb.dataset.q.split(':'); $(f).value = Math.max(0, (+$(f).value || 0) + +n); }
   const db_ = e.target.closest('[data-del]'), rb = e.target.closest('[data-restore]'), pb = e.target.closest('[data-purge]');
   if (db_) { if (!confirmUn(db_)) return; await delAcct(db_.dataset.del); }
   if (rb) { if (!confirmUn(rb)) return; await restoreAcct(rb.dataset.restore); }
@@ -204,6 +236,29 @@ $('dGo').onclick = async () => {
     for (const k of keys) await setDoc(doc(db, 'blocked', k), { uid: target.id, until, at: data.at });
     BANS[target.id] = data; $('dlg').classList.remove('on'); renderPlayers();
   } catch (x) { $('dE').textContent = 'החסימה נכשלה: ' + (x.code || x.message); }
+};
+let eTarget = null;
+function openEdit(id) {
+  const p = PL.find(x => x.id === id); if (!p) return; eTarget = p;
+  let inv = {}; try { inv = (JSON.parse(p.save || '{}').inv) || {}; } catch (e) {}
+  $('eWho').textContent = (p.name || '—') + (p.email ? ' · ' + p.email : '');
+  $('eN').value = p.name || ''; $('eP').value = p.phone || ''; $('eL').value = p.lvl || 1; $('eC').value = p.coins || 0; $('eG').value = p.gems || 0;
+  $('eS').value = inv.shield || 0; $('eTm').value = inv.time || 0; $('eK').checked = false; $('eM').value = ''; $('eE').textContent = '';
+  $('edl').classList.add('on');
+}
+$('eNo').onclick = () => $('edl').classList.remove('on');
+$('eGo').onclick = async () => {
+  const p = eTarget, I = (v, a, b) => Math.max(a, Math.min(b, Math.floor(+v || 0)));
+  const ed = { uid: p.id, rev: Date.now(), by: auth.currentUser.email, name: $('eN').value.trim().slice(0, 14) || p.name || '', phone: $('eP').value.trim().slice(0, 20),
+    lvl: I($('eL').value, 1, 10000), coins: I($('eC').value, 0, 1e8), gems: I($('eG').value, 0, 1e6), shield: I($('eS').value, 0, 999), time: I($('eTm').value, 0, 999),
+    allSkins: $('eK').checked, note: $('eM').value.trim().slice(0, 120) };
+  $('eE').style.color = ''; $('eE').textContent = 'שומר…';
+  try {
+    await setDoc(doc(db, 'edits', p.id), ed);
+    await setDoc(doc(db, 'players', p.id), { name: ed.name, phone: ed.phone, lvl: ed.lvl, coins: ed.coins, gems: ed.gems }, { merge: true });
+    Object.assign(p, { name: ed.name, phone: ed.phone, lvl: ed.lvl, coins: ed.coins, gems: ed.gems });
+    $('edl').classList.remove('on'); renderPlayers(); $('allN').textContent = 'החשבון של ' + (ed.name || '—') + ' עודכן. השחקן יקבל את השינויים מיד, או בפעם הבאה שייכנס.';
+  } catch (x) { $('eE').textContent = 'השמירה נכשלה: ' + (x.code || x.message); }
 };
 async function delAcct(id) {
   const p = PL.find(x => x.id === id); if (!p) return;
@@ -239,7 +294,7 @@ async function unban(id) {
   try { const b = BANS[id] || {}; for (const k of (b.keys || [])) await deleteDoc(doc(db, 'blocked', k)); await deleteDoc(doc(db, 'bans', id)); delete BANS[id]; renderPlayers(); }
   catch (x) { $('allN').textContent = 'ביטול החסימה נכשל: ' + (x.code || x.message); }
 }
-addEventListener('keydown', e => { if (e.key === 'Escape') $('dlg').classList.remove('on'); });
+addEventListener('keydown', e => { if (e.key === 'Escape') { $('dlg').classList.remove('on'); $('edl').classList.remove('on'); } });
 async function loadAll() {
   try {
     const [ps, es, bs, as] = await Promise.all([getDocs(collection(db, 'players')), getDocs(query(collection(db, 'events'), orderBy('ts', 'desc'), limit(5000))), getDocs(collection(db, 'bans')), getDocs(collection(db, 'archive'))]);

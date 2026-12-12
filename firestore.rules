@@ -24,6 +24,10 @@ match /blocked/{key} {
 allow get: if true;
 allow list, write: if isAdmin();
 }
+match /edits/{uid} {
+allow read: if request.auth != null && request.auth.uid == uid;
+allow read, write: if isAdmin();
+}
 match /archive/{uid} {
 allow read, write: if isAdmin();
 }
