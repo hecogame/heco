@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://idanbukay-hub.github.io/hed-game/sitemap.xml
+Sitemap: https://idanbukay-hub.github.io/heco/sitemap.xml
