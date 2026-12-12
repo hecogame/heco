@@ -206,6 +206,10 @@ footer .c{margin-inline-start:auto}
 <footer><div class="wrap"><a href="privacy.html">מדיניות פרטיות</a><a href="#faq">שאלות נפוצות</a><a href="play.html">שחק עכשיו</a><span class="c">© הד</span></div></footer>
 
 <style>
+
+.inappbar{display:block;width:100%;background:var(--acc);color:#2a1533;font-weight:800;font-size:15px;padding:12px 16px;text-align:center;min-height:48px}
+.point::after{content:"";position:fixed;bottom:calc(env(safe-area-inset-bottom) + 6px);left:50%;width:0;height:0;margin-left:-16px;border:16px solid transparent;border-top:26px solid var(--acc);z-index:60;animation:bob 1s ease-in-out infinite;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6))}
+@keyframes bob{50%{transform:translateY(10px)}}
 #sheet{position:fixed;inset:0;z-index:50;display:none;align-items:flex-end;justify-content:center;background:rgba(5,2,8,.7);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 #sheet.on{display:flex}
 .sh{width:100%;max-width:520px;max-height:88vh;overflow-y:auto;background:linear-gradient(180deg,#2b1533,#1a0c20);border:1px solid var(--line);border-radius:28px 28px 0 0;padding:22px 22px calc(env(safe-area-inset-bottom) + 22px);animation:up .3s cubic-bezier(.2,1,.3,1)}
@@ -234,6 +238,8 @@ const isAndroid=/Android/i.test(ua);
 const isMac=!isIOS&&/Macintosh|Mac OS X/.test(ua);
 const isWin=/Windows/.test(ua);
 const isSafari=/^((?!chrome|android|crios|fxios|edg).)*safari/i.test(ua);
+const inApp=/FBAN|FBAV|FB_IAB|Instagram|Line\/|WhatsApp|Snapchat|TikTok|musical_ly|Twitter|LinkedInApp|GSA\//i.test(ua)||(isAndroid&&/; wv\)/.test(ua));
+const here=location.href.split('#')[0];
 const dev=isIOS?'ios':isAndroid?'android':isWin?'win':isMac?'mac':'win';
 const standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
 let deferred=null;
@@ -244,8 +250,8 @@ const PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 const INST='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M12 8v6M9 11l3 3 3-3"/></svg>';
 const H={
   ios:{t:'התקנה לאייפון ולאייפד',s:'לוקח 10 שניות. המשחק יופיע במסך הבית שלך עם אייקון.',steps:[
-    'פתח את האתר הזה בדפדפן <b>Safari</b>.',
-    'לחץ על כפתור השיתוף '+SHARE+' בתחתית המסך, או למעלה באייפד.',
+    'פתח את האתר הזה בדפדפן <b>Safari</b>. אם הגעת מוואטסאפ או מאינסטגרם, לחץ קודם על סמל המצפן או על <b>"פתח ב-Safari"</b>.',
+    'לחץ על כפתור השיתוף '+SHARE+'. בגרסאות חדשות של iOS הוא נמצא בתפריט <b>⋯</b> שליד שורת הכתובת.',
     'גלול ובחר <b>"הוסף למסך הבית"</b> '+PLUS+'.',
     'לחץ <b>"הוסף"</b>. זהו! פתח את "הד" ממסך הבית.']},
   android:{t:'התקנה לסמסונג ולאנדרואיד',s:'שתי דרכים, בחר אחת.',tabs:1,steps:[
@@ -273,6 +279,12 @@ let apkOK=false;
 fetch('download/hed.apk',{method:'HEAD'}).then(r=>{apkOK=r.ok;if(!r.ok)noApk()}).catch(noApk);
 function noApk(){const a=document.getElementById('apk');a.setAttribute('aria-disabled','true');a.textContent='קובץ APK יעלה בקרוב'}
 function openSheet(k,tab){
+  if(k==='inapp'){
+    const chrome=isAndroid?`<a class="big" href="intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end" style="justify-content:center">פתח ב-Chrome</a>`:'';
+    box.innerHTML=`<button class="x" data-x aria-label="סגור">×</button><h3 id="shT">פתח בדפדפן כדי להתקין</h3><p class="s2">פתחת את האתר מתוך אפליקציה (כמו וואטסאפ או אינסטגרם), ומשם אי אפשר להתקין. צריך לפתוח אותו בדפדפן הרגיל.</p>
+      <ol class="steps"><li><span>${isIOS?'לחץ על <b>⋯</b> או על סמל השיתוף ובחר <b>"פתח ב-Safari"</b>.':'לחץ על <b>⋮</b> בפינה ובחר <b>"פתח ב-Chrome"</b> או <b>"פתח בדפדפן"</b>.'}</span></li><li><span>או העתק את הקישור והדבק אותו ב-${isIOS?'Safari':'Chrome'}.</span></li></ol>
+      <div class="row">${chrome}<button class="ghost" data-copy style="justify-content:center">העתק קישור</button><a class="ghost" href="play.html" style="justify-content:center">שחק עכשיו בלי להתקין</a></div>`;
+    sheet.classList.add('on');return}
   if(k==='done'){box.innerHTML='<button class="x" data-x aria-label="סגור">×</button><h3 id="shT">המשחק הותקן! 🎉</h3><p class="s2">פתח את "הד" ממסך הבית או מרשימת האפליקציות.</p><div class="row"><a class="big" href="play.html" style="justify-content:center">פתח עכשיו</a></div>';sheet.classList.add('on');return}
   const h=H[k],st=(k==='android'&&tab==='apk')?h.apk:h.steps;
   const tabs=h.tabs?`<div class="tabs"><button class="${tab!=='apk'?'on':''}" data-tab="pwa">מהדפדפן</button><button class="${tab==='apk'?'on':''}" data-tab="apk">קובץ APK</button></div>`:'';
@@ -285,11 +297,14 @@ function openSheet(k,tab){
 async function install(k){
   hedT('install_click');
   if(standalone){location.href='play.html';return}
+  if(inApp&&(k==='ios'||k==='android')){openSheet('inapp');return}
   if(deferred&&k!=='ios'){deferred.prompt();const r=await deferred.userChoice.catch(()=>null);deferred=null;if(r&&r.outcome==='accepted')return}
+  if(k==='android'&&apkOK){hedT('download_apk');const a=document.createElement('a');a.href='download/hed.apk';a.download='hed.apk';document.body.appendChild(a);a.click();a.remove();openSheet('android','apk');return}
   openSheet(k);
 }
 sheet.addEventListener('click',e=>{
-  if(e.target===sheet||e.target.closest('[data-x]')){sheet.classList.remove('on');return}
+  if(e.target===sheet||e.target.closest('[data-x]')){sheet.classList.remove('on');document.body.classList.remove('point');return}
+  const cp=e.target.closest('[data-copy]');if(cp){(navigator.clipboard?navigator.clipboard.writeText(here):Promise.reject()).then(()=>{cp.textContent='הקישור הועתק ✓'},()=>{cp.textContent=here});return}
   const tb=e.target.closest('[data-tab]');if(tb){openSheet('android',tb.dataset.tab);return}
   if(e.target.closest('[data-go]')){if(deferred){deferred.prompt();deferred.userChoice.finally(()=>{deferred=null})}else{const n=box.querySelector('.steps li:nth-child(2)');n&&n.scrollIntoView({block:'center'});n&&(n.style.outline='2px solid var(--acc)')}}
 });
@@ -301,6 +316,7 @@ document.getElementById('heroTxt').textContent=standalone?'פתח את המשח�
 document.getElementById('heroBtn').addEventListener('click',()=>install(dev));
 document.getElementById('endBtn').addEventListener('click',()=>install(dev));
 const card=document.querySelector(`.card[data-dev="${dev}"]`);if(card)card.classList.add('me');
+if(inApp&&!standalone){const b=document.createElement('button');b.className='inappbar';b.innerHTML='כדי להתקין את המשחק, פתח את האתר בדפדפן <b>'+(isIOS?'Safari':'Chrome')+'</b> ←';b.onclick=()=>openSheet('inapp');document.body.prepend(b)}
 if(isIOS&&!isSafari){H.ios.steps[0]='פתח את האתר ב-<b>Safari</b> (או בדפדפן אחר שמציע "הוסף למסך הבית" בתפריט השיתוף).'}
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
