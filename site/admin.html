@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>הד – פאנל ניהול</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="claude:search" content="Private admin dashboard for the game Hed (Echo). After signing in with the owner's Google account it shows player counts, daily active and new players, site visits, APK downloads and installs, revenue, play time, level distribution, platforms, login types, a top-players table and recent events. Dark purple dashboard with gold accents.">
+<link rel="icon" href="img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0410;--card:#170b1f;--card2:#1f0f29;--ink:#fff;--mut:rgba(255,255,255,.66);--line:rgba(255,255,255,.09);--acc:#ffd23f;--hot:#ff6b5a;--vio:#b78cff;--grn:#4ad66d;--blu:#5cc8ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Rubik,system-ui,Arial,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{position:sticky;top:0;z-index:5;background:rgba(11,4,16,.85);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:12px;height:62px}
+header img{width:36px;height:36px;border-radius:10px}
+header h1{margin:0;font-size:20px;font-weight:900}
+header .sp{flex:1}
+.who{font-size:13px;color:var(--mut)}
+.hb{min-height:40px;padding:0 14px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid var(--line);font-weight:700;font-size:14px}
+#gate{display:grid;place-items:center;min-height:80vh;text-align:center;padding:30px}
+#gate .box{max-width:380px;display:grid;gap:14px;justify-items:center}
+#gate img{width:84px;height:84px;border-radius:24px}
+#gate h2{margin:0;font-size:28px;font-weight:900}
+#gate p{margin:0;color:var(--mut)}
+.gbtn{display:flex;align-items:center;gap:10px;background:#fff;color:#1f1f1f;font-weight:700;border-radius:14px;padding:0 20px;min-height:52px}
+.gbtn svg{width:20px;height:20px}
+.err{color:var(--hot);font-weight:700;min-height:1.4em}
+</style>
+<header><div class="wrap"><img src="img/icon-192.png" alt=""><h1>הד · פאנל ניהול</h1><span class="sp"></span><span class="who" id="who"></span><button class="hb" id="ref" hidden>רענן</button><button class="hb" id="out" hidden>התנתק</button></div></header>
+
+<section id="gate"><div class="box">
+  <img src="img/icon-192.png" alt="">
+  <h2>כניסה לבעלים בלבד</h2>
+  <p>הנתונים מוגנים: רק החשבון של בעל המשחק יכול לראות אותם.</p>
+  <button class="gbtn" id="gin"><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>כניסה עם Google</button>
+  <div class="err" id="gerr"></div>
+</div></section>
+
+<style>
+#dash{display:none;padding:22px 0 60px}
+.hl{margin:0 0 4px;font-size:clamp(26px,4vw,40px);font-weight:900;line-height:1.1}
+.upd{color:var(--mut);font-size:13px;margin:0 0 22px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.k{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.k small{display:block;color:var(--mut);font-size:13px;font-weight:600}
+.k b{display:block;font-size:32px;font-weight:900;line-height:1.15;font-variant-numeric:tabular-nums}
+.k span{font-size:12px;color:var(--mut)}
+.k.acc b{color:var(--acc)}.k.grn b{color:var(--grn)}.k.blu b{color:var(--blu)}.k.hot b{color:var(--hot)}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 18px}
+.card h3{margin:0 0 2px;font-size:17px;font-weight:800}
+.card .s{margin:0 0 12px;color:var(--mut);font-size:13px}
+.cols{display:flex;align-items:flex-end;gap:3px;height:150px;border-bottom:1px solid var(--line);padding-top:16px}
+.cols div{flex:1;position:relative;background:var(--acc);border-radius:4px 4px 0 0;min-height:2px}
+.cols div.z{background:rgba(255,255,255,.08)}
+.cols div:hover::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#000;padding:2px 6px;border-radius:6px;font-size:11px;white-space:nowrap;margin-bottom:4px}
+.axis{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:4px}
+.leg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.leg button{font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px;border:1px solid var(--line);min-height:36px}
+.leg .on{background:var(--acc);color:#2a1533;border-color:transparent}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4em;gap:10px;align-items:center;font-size:14px}
+.bar i{display:block;height:14px;border-radius:7px;background:var(--vio)}
+.bar em{font-style:normal;text-align:left;font-variant-numeric:tabular-nums;font-weight:700}
+.bar .tr{background:rgba(255,255,255,.06);border-radius:7px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:start;color:var(--mut);font-weight:600;font-size:12px;padding:8px 6px;border-bottom:1px solid var(--line)}
+td{padding:8px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.pill{display:inline-block;font-size:11px;padding:1px 8px;border-radius:999px;background:rgba(255,255,255,.08)}
+.note{color:var(--mut);font-size:13px;margin-top:10px}
+.money{display:flex;align-items:center;gap:14px}
+.money b{font-size:40px;font-weight:900;color:var(--grn)}
+</style>
+<main id="dash"><div class="wrap">
+  <h2 class="hl" id="hl">טוען נתונים…</h2>
+  <p class="upd" id="upd"></p>
+  <div class="kpis" id="kpis"></div>
+
+  <div class="grid2">
+    <div class="card" style="grid-column:1/-1">
+      <h3>30 הימים האחרונים</h3><p class="s">לחץ על סוג הנתון כדי להחליף גרף. רחף על עמודה כדי לראות את המספר.</p>
+      <div class="leg" id="leg"></div>
+      <div class="cols" id="cols"></div><div class="axis"><span id="ax0"></span><span>היום</span></div>
+    </div>
+    <div class="card"><h3>איפה השחקנים נמצאים</h3><p class="s">לפי השלב הנוכחי של כל שחקן</p><div class="bars" id="lv"></div></div>
+    <div class="card"><h3>מאיזה מכשיר משחקים</h3><p class="s">מערכת הפעלה ואופן ההתקנה</p><div class="bars" id="pf"></div></div>
+    <div class="card"><h3>הכנסות</h3><p class="s">רכישות יהלומים</p><div class="money"><b>₪0</b><span>רכישת יהלומים עדיין מסומנת "בקרוב". כשנחבר תשלומים, ההכנסות יופיעו כאן.</span></div>
+      <div class="bars" id="eco" style="margin-top:14px"></div></div>
+    <div class="card"><h3>אתר ההורדה</h3><p class="s">מכל הזמנים</p><div class="bars" id="fun"></div></div>
+    <div class="card" style="grid-column:1/-1"><h3>השחקנים המובילים</h3><p class="s">20 השחקנים בשלב הגבוה ביותר</p><div class="scroll"><table><thead><tr><th>#</th><th>שם</th><th>שלב</th><th>כוכבים</th><th>זמן משחק</th><th>משחקים</th><th>מכשיר</th><th>חשבון</th><th>נראה לאחרונה</th></tr></thead><tbody id="top"></tbody></table></div></div>
+    <div class="card" style="grid-column:1/-1"><h3>אירועים אחרונים</h3><p class="s">50 האחרונים מהאתר ומהמשחק</p><div class="scroll"><table><thead><tr><th>זמן</th><th>אירוע</th><th>מכשיר</th><th>מקור</th></tr></thead><tbody id="ev"></tbody></table></div></div>
+  </div>
+</div></main>
+
+<script src="firebase-config.js"></script>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
+import { getFirestore, collection, getDocs, query, orderBy, limit } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const N = n => Number(n || 0).toLocaleString('he-IL');
+const app = initializeApp(window.HED_FIREBASE_CONFIG, 'admin');
+const auth = getAuth(app), db = getFirestore(app);
+$('gin').onclick = () => { $('gerr').textContent = ''; signInWithPopup(auth, new GoogleAuthProvider()).catch(e => $('gerr').textContent = 'הכניסה לא הצליחה: ' + (e.code || e.message)); };
+$('out').onclick = () => signOut(auth);
+$('ref').onclick = () => loadAll();
+let timer = null;
+onAuthStateChanged(auth, u => {
+  const ok = u && !u.isAnonymous;
+  $('gate').style.display = ok ? 'none' : 'grid'; $('dash').style.display = ok ? 'block' : 'none';
+  $('who').textContent = ok ? u.email : ''; $('ref').hidden = $('out').hidden = !ok;
+  clearInterval(timer);
+  if (ok) { loadAll(); timer = setInterval(loadAll, 60000); }
+});
+const ms = t => t && t.toMillis ? t.toMillis() : (typeof t === 'number' ? t : 0);
+const dayKey = d => { const x = new Date(d); return x.getFullYear() + '-' + (x.getMonth() + 1) + '-' + x.getDate(); };
+const ago = t => { if (!t) return '—'; const m = (Date.now() - t) / 6e4; return m < 1 ? 'עכשיו' : m < 60 ? Math.floor(m) + ' דק׳' : m < 1440 ? Math.floor(m / 60) + ' שע׳' : Math.floor(m / 1440) + ' ימים'; };
+const hrs = s => s < 3600 ? Math.round(s / 60) + ' דק׳' : (s / 3600).toFixed(1) + ' שע׳';
+const EV = { visit: 'כניסה לאתר', download_apk: 'הורדת APK', install_click: 'לחיצה על התקנה', install_done: 'התקנה הושלמה', play_open: 'פתיחת המשחק' };
+const PF = { ios: 'אייפון', android: 'אנדרואיד', windows: 'Windows', mac: 'מק', other: 'אחר' };
+const pfName = p => { if (!p) return 'לא ידוע'; const [o, k] = p.split('-'); return (PF[o] || o) + (k === 'app' ? ' · אפליקציה' : k === 'installed' ? ' · מותקן' : k === 'browser' ? ' · דפדפן' : ''); };
+let series = {}, cur = 'active';
+async function loadAll() {
+  try {
+    const [ps, es] = await Promise.all([getDocs(collection(db, 'players')), getDocs(query(collection(db, 'events'), orderBy('ts', 'desc'), limit(5000)))]);
+    render(ps.docs.map(d => d.data()), es.docs.map(d => d.data()));
+  } catch (e) {
+    $('hl').textContent = e.code === 'permission-denied' ? 'לחשבון הזה אין הרשאה לראות את הנתונים' : 'שגיאה בטעינת הנתונים';
+    $('upd').textContent = e.code || e.message; $('kpis').innerHTML = '';
+  }
+}
+function render(P, E) {
+  const now = Date.now(), D = 864e5;
+  const upd = P.map(p => ms(p.updated)), cre = P.map(p => p.created || ms(p.updated));
+  const act = d => upd.filter(t => now - t < d * D).length, neu = d => cre.filter(t => now - t < d * D).length;
+  const evc = (t, d) => E.filter(e => e.type === t && (!d || now - ms(e.ts) < d * D)).length;
+  const signed = P.filter(p => !p.anon && p.provider !== 'אורח').length;
+  const pt = P.reduce((a, p) => a + (p.pt || 0), 0), games = P.reduce((a, p) => a + (p.games || 0), 0), wins = P.reduce((a, p) => a + (p.wins || 0), 0);
+  const lvls = P.map(p => p.lvl || 1), maxL = Math.max(0, ...lvls), avgL = lvls.length ? lvls.reduce((a, b) => a + b, 0) / lvls.length : 0;
+  const dls = evc('download_apk') + evc('install_done');
+  $('hl').textContent = `${N(P.length)} שחקנים · ${N(act(1))} שיחקו היום`;
+  $('upd').textContent = 'עודכן ' + new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) + ' · מתעדכן לבד כל דקה';
+  const K = [
+    ['שחקנים בסך הכול', N(P.length), `${N(signed)} מחוברים · ${N(P.length - signed)} אורחים`, 'acc'],
+    ['פעילים היום', N(act(1)), `${N(act(7))} בשבוע · ${N(act(30))} בחודש`, 'grn'],
+    ['שחקנים חדשים', N(neu(1)) + ' היום', `${N(neu(7))} בשבוע האחרון`, 'blu'],
+    ['הורדות והתקנות', N(dls), `${N(evc('download_apk'))} APK · ${N(evc('install_done'))} התקנות מהאתר`, 'hot'],
+    ['כניסות לאתר', N(evc('visit')), `${N(evc('visit', 1))} היום`, ''],
+    ['זמן משחק כולל', hrs(pt), `ממוצע ${hrs(P.length ? pt / P.length : 0)} לשחקן`, ''],
+    ['שלב ממוצע', avgL.toFixed(1), `השלב הגבוה ביותר: ${N(maxL)}`, ''],
+    ['משחקים ששוחקו', N(games), `${N(wins)} ניצחונות · ${games ? Math.round(wins / games * 100) : 0}% הצלחה`, '']];
+  $('kpis').innerHTML = K.map(k => `<div class="k ${k[3]}"><small>${k[0]}</small><b>${k[1]}</b><span>${k[2]}</span></div>`).join('');
+  const days = Array.from({ length: 30 }, (_, i) => dayKey(now - (29 - i) * D));
+  const cnt = arr => { const m = {}; arr.forEach(t => { if (t) { const k = dayKey(t); m[k] = (m[k] || 0) + 1 } }); return days.map(d => m[d] || 0); };
+  series = { active: ['פעילים', cnt(upd)], new: ['שחקנים חדשים', cnt(cre)], visit: ['כניסות לאתר', cnt(E.filter(e => e.type === 'visit').map(e => ms(e.ts)))], dl: ['הורדות והתקנות', cnt(E.filter(e => e.type === 'download_apk' || e.type === 'install_done').map(e => ms(e.ts)))], open: ['פתיחות משחק', cnt(E.filter(e => e.type === 'play_open').map(e => ms(e.ts)))] };
+  drawSeries();
+  const bars = (el, rows, col) => { const mx = Math.max(1, ...rows.map(r => r[1])); $(el).innerHTML = rows.map(r => `<div class="bar"><span>${esc(r[0])}</span><span class="tr"><i style="width:${r[1] / mx * 100}%;${col ? 'background:' + col : ''}"></i></span><em>${N(r[1])}</em></div>`).join('') || '<p class="note">אין עדיין נתונים</p>'; };
+  const B = [[1, 10], [11, 50], [51, 100], [101, 500], [501, 1000], [1001, 5000], [5001, 10000]];
+  bars('lv', B.map(([a, b]) => [`שלבים ${N(a)}–${N(b)}`, lvls.filter(l => l >= a && l <= b).length]));
+  const pm = {}; P.forEach(p => { const k = pfName(p.platform); pm[k] = (pm[k] || 0) + 1 });
+  bars('pf', Object.entries(pm).sort((a, b) => b[1] - a[1]), 'var(--blu)');
+  bars('eco', [['יהלומים אצל שחקנים', P.reduce((a, p) => a + (p.gems || 0), 0)], ['מטבעות אצל שחקנים', P.reduce((a, p) => a + (p.coins || 0), 0)], ['סקינים שנפתחו', P.reduce((a, p) => a + Math.max(0, (p.skins || 1) - 1), 0)]], 'var(--grn)');
+  bars('fun', [['כניסות לאתר', evc('visit')], ['לחיצות על התקנה', evc('install_click')], ['התקנות שהושלמו', evc('install_done')], ['הורדות APK', evc('download_apk')], ['פתיחות משחק', evc('play_open')]], 'var(--hot)');
+  $('top').innerHTML = P.slice().sort((a, b) => (b.lvl || 0) - (a.lvl || 0) || (b.stars || 0) - (a.stars || 0)).slice(0, 20).map((p, i) =>
+    `<tr><td>${i + 1}</td><td>${esc(p.name || 'אורח')}</td><td><b>${N(p.lvl)}</b></td><td>${N(p.stars)}</td><td>${hrs(p.pt || 0)}</td><td>${N(p.games)}</td><td>${esc(pfName(p.platform))}</td><td><span class="pill">${p.anon ? 'אורח' : esc(p.provider || '')}</span></td><td>${ago(ms(p.updated))}</td></tr>`).join('') || '<tr><td colspan="9">אין עדיין שחקנים</td></tr>';
+  $('ev').innerHTML = E.slice(0, 50).map(e => `<tr><td>${ago(ms(e.ts))}</td><td>${esc(EV[e.type] || e.type)}</td><td>${esc(PF[(e.platform || '').split('-')[0]] || e.platform || '')}</td><td>${e.page === 'site' ? 'אתר' : 'משחק'}</td></tr>`).join('') || '<tr><td colspan="4">אין עדיין אירועים</td></tr>';
+}
+function drawSeries() {
+  $('leg').innerHTML = Object.entries(series).map(([k, v]) => `<button class="${k === cur ? 'on' : ''}" data-k="${k}">${v[0]}</button>`).join('');
+  const v = (series[cur] || [, []])[1], mx = Math.max(1, ...v);
+  $('cols').innerHTML = v.map((n, i) => `<div class="${n ? '' : 'z'}" style="height:${n ? Math.max(3, n / mx * 100) : 2}%" data-t="${N(n)}"></div>`).join('');
+  $('ax0').textContent = 'לפני 30 יום';
+}
+$('leg').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { cur = b.dataset.k; drawSeries(); } });
+</script>
+</body>
+</html>

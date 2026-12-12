@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
+Disallow: /heco/admin.html
 Sitemap: https://hecogame.github.io/heco/sitemap.xml

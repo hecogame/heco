@@ -19,6 +19,9 @@
 <meta property="og:image" content="img/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"הד","inLanguage":"he","description":"משחק ארקייד שבו כל תנועה שלך חוזרת כהד שאסור לגעת בו. 10,000 שלבים.","genre":"Arcade","gamePlatform":["iOS","Android","Windows","macOS","Web browser"],"applicationCategory":"Game","operatingSystem":"iOS, Android, Windows, macOS","offers":{"@type":"Offer","price":"0","priceCurrency":"ILS"}}</script>
+<script>window.hedQ=[];window.hedT=function(t){window.hedTrack?window.hedTrack(t):window.hedQ.push(t)}</script>
+<script src="firebase-config.js"></script>
+<script type="module" src="track.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800;900&display=swap" rel="stylesheet">
 <style>
@@ -235,7 +238,7 @@ const dev=isIOS?'ios':isAndroid?'android':isWin?'win':isMac?'mac':'win';
 const standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
 let deferred=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e});
-window.addEventListener('appinstalled',()=>{deferred=null;openSheet('done')});
+window.addEventListener('appinstalled',()=>{deferred=null;hedT('install_done');openSheet('done')});
 const SHARE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11v9h12v-9"/></svg>';
 const PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
 const INST='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M12 8v6M9 11l3 3 3-3"/></svg>';
@@ -280,6 +283,7 @@ function openSheet(k,tab){
   box.dataset.k=k;sheet.classList.add('on');
 }
 async function install(k){
+  hedT('install_click');
   if(standalone){location.href='play.html';return}
   if(deferred&&k!=='ios'){deferred.prompt();const r=await deferred.userChoice.catch(()=>null);deferred=null;if(r&&r.outcome==='accepted')return}
   openSheet(k);
@@ -290,6 +294,7 @@ sheet.addEventListener('click',e=>{
   if(e.target.closest('[data-go]')){if(deferred){deferred.prompt();deferred.userChoice.finally(()=>{deferred=null})}else{const n=box.querySelector('.steps li:nth-child(2)');n&&n.scrollIntoView({block:'center'});n&&(n.style.outline='2px solid var(--acc)')}}
 });
 addEventListener('keydown',e=>{if(e.key==='Escape')sheet.classList.remove('on')});
+document.addEventListener('click',e=>{const a=e.target.closest('a[href$=".apk"]');if(a)hedT('download_apk')},true);
 document.querySelectorAll('[data-how]').forEach(b=>b.addEventListener('click',()=>install(b.dataset.how)));
 const names={ios:'הורדה לאייפון',android:'הורדה לאנדרואיד',win:'התקנה ל-Windows',mac:'התקנה למק'};
 document.getElementById('heroTxt').textContent=standalone?'פתח את המשחק':names[dev];
