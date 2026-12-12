@@ -1,0 +1,38 @@
+rules_version = '2';
+service cloud.firestore {
+match /databases/{database}/documents {
+function isAdmin() {
+return request.auth != null && request.auth.token.email == 'idanbukay@gmail.com' && request.auth.token.email_verified == true;
+}
+function banned(uid) {
+return exists(/databases/$(database)/documents/bans/$(uid)) && (get(/databases/$(database)/documents/bans/$(uid)).data.until == null || get(/databases/$(database)/documents/bans/$(uid)).data.until > request.time.toMillis());
+}
+function validPlayer() {
+let d = request.resource.data;
+return d.keys().hasOnly(['save', 'lvl', 'name', 'email', 'phone', 'provider', 'anon', 'platform', 'pt', 'games', 'wins', 'fails', 'orbs', 'near', 'stars', 'coins', 'gems', 'skins', 'created', 'flag', 'updated']) && d.save is string && d.save.size() < 200000 && d.lvl is int && d.lvl >= 1 && d.lvl <= 10000 && d.name is string && d.name.size() <= 60 && d.gems is int && d.gems >= 0 && d.gems <= 1000000 && d.coins is int && d.coins >= 0 && d.coins <= 100000000 && d.updated == request.time && (resource == null || d.lvl <= resource.data.lvl + 60);
+}
+match /players/{uid} {
+allow read: if request.auth != null && request.auth.uid == uid;
+allow create, update: if request.auth != null && request.auth.uid == uid && request.auth.token.firebase.sign_in_provider != 'anonymous' && !banned(uid) && validPlayer();
+allow read, write: if isAdmin();
+}
+match /bans/{uid} {
+allow read: if request.auth != null && request.auth.uid == uid;
+allow read, write: if isAdmin();
+}
+match /blocked/{key} {
+allow get: if true;
+allow list, write: if isAdmin();
+}
+match /archive/{uid} {
+allow read, write: if isAdmin();
+}
+match /events/{id} {
+allow create: if request.resource.data.keys().hasOnly(['type', 'platform', 'page', 'ts']) && request.resource.data.type in ['visit', 'download_apk', 'install_click', 'install_done', 'play_open'] && request.resource.data.platform is string && request.resource.data.platform.size() <= 30 && request.resource.data.ts == request.time;
+allow read: if isAdmin();
+}
+match /{document=**} {
+allow read, write: if false;
+}
+}
+}

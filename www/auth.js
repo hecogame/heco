@@ -67,13 +67,14 @@ if (cfg && cfg.apiKey && !cfg.apiKey.startsWith('PASTE')) {
   async function save(uid, d) {
     const u = auth.currentUser, st = d.st || {};
     const stars = Object.values(d.stars || {}).reduce((a, b) => a + b, 0);
+    const I = v => Math.max(0, Math.floor(Number(v) || 0));
     await setDoc(doc(db, 'players', uid), {
-      save: JSON.stringify(d), lvl: d.lvl || 1, name: (d.acct && d.acct.name) || '',
-      email: (u && u.email) || (d.acct && d.acct.email) || '', phone: (d.acct && d.acct.phone) || '',
-      provider: (d.acct && d.acct.p) || 'אורח', anon: !!(u && u.isAnonymous), platform,
-      pt: Math.round(d.pt || 0), games: st.games || 0, wins: st.wins || 0, fails: st.fails || 0,
-      orbs: st.orbs || 0, near: st.near || 0, stars, coins: d.coins || 0, gems: d.gems || 0,
-      skins: (d.skins || []).length, created: d.created || null,
+      save: JSON.stringify(d).slice(0, 190000), lvl: Math.min(10000, Math.max(1, I(d.lvl))), name: String((d.acct && d.acct.name) || '').slice(0, 20),
+      email: String((u && u.email) || (d.acct && d.acct.email) || '').slice(0, 200), phone: String((d.acct && d.acct.phone) || '').slice(0, 20),
+      provider: String((d.acct && d.acct.p) || '').slice(0, 20), anon: !!(u && u.isAnonymous), platform: String(platform).slice(0, 30),
+      pt: I(d.pt), games: I(st.games), wins: I(st.wins), fails: I(st.fails),
+      orbs: I(st.orbs), near: I(st.near), stars: I(stars), coins: I(d.coins), gems: I(d.gems),
+      skins: I((d.skins || []).length), created: I(d.created), flag: d.flag ? 1 : 0,
       updated: serverTimestamp()
     }, { merge: true });
   }

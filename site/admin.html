@@ -2,6 +2,8 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com https://www.gstatic.com; connect-src 'self' https://*.googleapis.com https://www.gstatic.com https://fonts.googleapis.com https://fonts.gstatic.com https://apis.google.com wss://*.firebaseio.com; frame-src https://heco-e64fb.firebaseapp.com https://accounts.google.com https://apis.google.com; manifest-src 'self'; worker-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>הד – פאנל ניהול</title>
 <meta name="robots" content="noindex,nofollow">
@@ -87,6 +89,9 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabu
 .srch{width:100%;max-width:420px;font:inherit;font-size:16px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:#fff;margin-bottom:10px}
 .act{min-height:36px;padding:0 12px;border-radius:10px;font-weight:700;font-size:13px;white-space:nowrap}
 .act.ban{background:rgba(255,107,90,.16);color:var(--hot);border:1px solid rgba(255,107,90,.4)}
+.act.del{background:transparent;color:var(--mut);border:1px solid var(--line)}
+.act.purge{background:rgba(255,61,61,.2);color:#ff8a8a;border:1px solid rgba(255,61,61,.5)}
+.sus{display:inline-block;margin-inline-start:6px;font-size:11px;font-weight:800;color:#2a1533;background:var(--acc);border-radius:999px;padding:0 7px}
 .act.unban{background:rgba(74,214,109,.14);color:var(--grn);border:1px solid rgba(74,214,109,.4)}
 .st-b{color:var(--hot);font-weight:700}.st-ok{color:var(--grn)}
 #dlg{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(5,2,8,.7);padding:18px}
@@ -119,8 +124,9 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabu
     <div class="card" style="grid-column:1/-1"><h3>השחקנים המובילים</h3><p class="s">20 השחקנים בשלב הגבוה ביותר. פרטי הקשר גלויים רק לך.</p><div class="scroll"><table><thead><tr><th>#</th><th>שם</th><th>אימייל</th><th>טלפון</th><th>שלב</th><th>כוכבים</th><th>זמן משחק</th><th>משחקים</th><th>מכשיר</th><th>חשבון</th><th>נראה לאחרונה</th></tr></thead><tbody id="top"></tbody></table></div></div>
     <div class="card" style="grid-column:1/-1"><h3>כל השחקנים</h3><p class="s">חיפוש לפי שם, אימייל או טלפון. מכאן אפשר לחסום שחקן או לבטל חסימה.</p>
       <input id="q" class="srch" type="search" placeholder="חיפוש שחקן…" aria-label="חיפוש שחקן">
-      <div class="scroll"><table><thead><tr><th>שם</th><th>אימייל</th><th>טלפון</th><th>שלב</th><th>נראה לאחרונה</th><th>מצב</th><th></th></tr></thead><tbody id="all"></tbody></table></div><p class="note" id="allN"></p></div>
+      <div class="scroll"><table><thead><tr><th>שם</th><th>אימייל</th><th>טלפון</th><th>שלב</th><th>נראה לאחרונה</th><th>מצב</th><th></th><th></th></tr></thead><tbody id="all"></tbody></table></div><p class="note" id="allN"></p></div>
     <div class="card" style="grid-column:1/-1"><h3>שחקנים חסומים</h3><p class="s">כל החסימות הפעילות והסיבה שלהן</p><div class="scroll"><table><thead><tr><th>שם</th><th>אימייל</th><th>סיבה</th><th>עד</th><th>נחסם</th><th></th></tr></thead><tbody id="bans"></tbody></table></div></div>
+    <div class="card" style="grid-column:1/-1"><h3>ארכיון חשבונות שנמחקו</h3><p class="s">חשבון שנמחק חסום לגמרי ונשמר כאן. אפשר לשחזר אותו עם כל ההתקדמות, או למחוק אותו לצמיתות.</p><div class="scroll"><table><thead><tr><th>שם</th><th>אימייל</th><th>טלפון</th><th>שלב</th><th>נמחק</th><th></th></tr></thead><tbody id="arch"></tbody></table></div><p class="note" id="archN"></p></div>
     <div class="card" style="grid-column:1/-1"><h3>אירועים אחרונים</h3><p class="s">50 האחרונים מהאתר ומהמשחק</p><div class="scroll"><table><thead><tr><th>זמן</th><th>אירוע</th><th>מכשיר</th><th>מקור</th></tr></thead><tbody id="ev"></tbody></table></div></div>
   </div>
 </div></main>
@@ -161,7 +167,8 @@ const hrs = s => s < 3600 ? Math.round(s / 60) + ' דק׳' : (s / 3600).toFixed(
 const EV = { visit: 'כניסה לאתר', download_apk: 'הורדת APK', install_click: 'לחיצה על התקנה', install_done: 'התקנה הושלמה', play_open: 'פתיחת המשחק' };
 const PF = { ios: 'אייפון', android: 'אנדרואיד', windows: 'Windows', mac: 'מק', other: 'אחר' };
 const pfName = p => { if (!p) return 'לא ידוע'; const [o, k] = p.split('-'); return (PF[o] || o) + (k === 'app' ? ' · אפליקציה' : k === 'installed' ? ' · מותקן' : k === 'browser' ? ' · דפדפן' : ''); };
-let series = {}, cur = 'active', PL = [], BANS = {}, target = null;
+let series = {}, cur = 'active', PL = [], BANS = {}, ARCH = [], target = null;
+const suspect = p => { const r = []; if (p.flag) r.push('שינוי ידני בנתונים'); if ((p.lvl || 1) - 1 > (p.wins || 0) + 3) r.push('שלב גבוה ממספר הניצחונות'); if ((p.gems || 0) > 3000 && (p.pt || 0) < 3600) r.push('הרבה יהלומים בזמן קצר'); return r; };
 const isBan = id => { const b = BANS[id]; return b && (b.until == null || b.until > Date.now()) ? b : null; };
 const fmtD = t => t ? new Date(t).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' }) : 'לתמיד';
 const normPhone = p => String(p || '').replace(/[^\d]/g, '').replace(/^972/, '0');
@@ -169,9 +176,10 @@ function renderPlayers() {
   const q = $('q').value.trim().toLowerCase();
   const rows = PL.filter(p => !q || [p.name, p.email, p.phone].some(v => String(v || '').toLowerCase().includes(q))).sort((a, b) => ms(b.updated) - ms(a.updated));
   $('all').innerHTML = rows.slice(0, 200).map(p => { const b = isBan(p.id);
-    return `<tr><td>${esc(p.name || '—')}</td><td dir="ltr">${esc(p.email || '')}</td><td dir="ltr">${esc(p.phone || '')}</td><td>${N(p.lvl)}</td><td>${ago(ms(p.updated))}</td><td>${b ? `<span class="st-b">חסום${b.until ? ' עד ' + fmtD(b.until) : ''}</span>` : '<span class="st-ok">פעיל</span>'}</td><td>${b ? `<button class="act unban" data-un="${esc(p.id)}">בטל חסימה</button>` : `<button class="act ban" data-ban="${esc(p.id)}">חסום</button>`}</td></tr>`; }).join('') || '<tr><td colspan="7">לא נמצאו שחקנים</td></tr>';
+    return `<tr><td>${esc(p.name || '—')}</td><td dir="ltr">${esc(p.email || '')}</td><td dir="ltr">${esc(p.phone || '')}</td><td>${N(p.lvl)}</td><td>${ago(ms(p.updated))}</td><td>${b ? `<span class="st-b">חסום${b.until ? ' עד ' + fmtD(b.until) : ''}</span>` : '<span class="st-ok">פעיל</span>'}${suspect(p).length ? `<span class="sus" title="${esc(suspect(p).join(' · '))}">חשוד</span>` : ''}</td><td>${b ? `<button class="act unban" data-un="${esc(p.id)}">בטל חסימה</button>` : `<button class="act ban" data-ban="${esc(p.id)}">חסום</button>`}</td><td><button class="act del" data-del="${esc(p.id)}">מחק</button></td></tr>`; }).join('') || '<tr><td colspan="8">לא נמצאו שחקנים</td></tr>';
   $('allN').textContent = rows.length > 200 ? `מוצגים 200 מתוך ${N(rows.length)}. חפש כדי למצוא שחקן מסוים.` : `${N(rows.length)} שחקנים`;
-  const act = Object.entries(BANS).filter(([id]) => isBan(id));
+  const act = Object.entries(BANS).filter(([id, b]) => isBan(id) && !b.deleted);
+  $('arch').innerHTML = ARCH.sort((a, b) => (b.archivedAt || 0) - (a.archivedAt || 0)).map(a => `<tr><td>${esc(a.name || '—')}</td><td dir="ltr">${esc(a.email || '')}</td><td dir="ltr">${esc(a.phone || '')}</td><td>${N(a.lvl)}</td><td>${ago(a.archivedAt)}</td><td style="white-space:nowrap"><button class="act unban" data-restore="${esc(a.id)}">שחזר</button> <button class="act purge" data-purge="${esc(a.id)}">מחק לצמיתות</button></td></tr>`).join('') || '<tr><td colspan="6">הארכיון ריק</td></tr>';
   $('bans').innerHTML = act.map(([id, b]) => `<tr><td>${esc(b.name || '—')}</td><td dir="ltr">${esc(b.email || '')}</td><td>${esc(b.reason || '')}</td><td>${fmtD(b.until)}</td><td>${ago(b.at)}</td><td><button class="act unban" data-un="${esc(id)}">בטל חסימה</button></td></tr>`).join('') || '<tr><td colspan="6">אין שחקנים חסומים</td></tr>';
 }
 $('q').addEventListener('input', renderPlayers);
@@ -179,6 +187,10 @@ document.addEventListener('click', async e => {
   const bb = e.target.closest('[data-ban]'), ub = e.target.closest('[data-un]');
   if (bb) { target = PL.find(p => p.id === bb.dataset.ban); $('dWho').textContent = (target.name || '—') + (target.email ? ' · ' + target.email : ''); $('dR').value = ''; $('dE').textContent = ''; $('dlg').classList.add('on'); $('dR').focus(); }
   if (ub) { if (!confirmUn(ub)) return; await unban(ub.dataset.un); }
+  const db_ = e.target.closest('[data-del]'), rb = e.target.closest('[data-restore]'), pb = e.target.closest('[data-purge]');
+  if (db_) { if (!confirmUn(db_)) return; await delAcct(db_.dataset.del); }
+  if (rb) { if (!confirmUn(rb)) return; await restoreAcct(rb.dataset.restore); }
+  if (pb) { if (!pb.dataset.sure2 && pb.dataset.sure) { pb.dataset.sure2 = '1'; pb.textContent = 'אי אפשר לבטל! לחץ שוב'; return; } if (!confirmUn(pb)) return; await purgeAcct(pb.dataset.purge); }
 });
 function confirmUn(btn) { if (btn.dataset.sure) return true; btn.dataset.sure = '1'; btn.textContent = 'בטוח? לחץ שוב'; return false; }
 $('dNo').onclick = () => $('dlg').classList.remove('on');
@@ -193,6 +205,36 @@ $('dGo').onclick = async () => {
     BANS[target.id] = data; $('dlg').classList.remove('on'); renderPlayers();
   } catch (x) { $('dE').textContent = 'החסימה נכשלה: ' + (x.code || x.message); }
 };
+async function delAcct(id) {
+  const p = PL.find(x => x.id === id); if (!p) return;
+  try {
+    const { id: _, ...data } = p;
+    await setDoc(doc(db, 'archive', id), Object.assign({}, data, { archivedAt: Date.now(), archivedBy: auth.currentUser.email }));
+    const old = BANS[id] || {};
+    const mark = { deleted: true, reason: 'החשבון נמחק', until: null, at: Date.now(), by: auth.currentUser.email, name: p.name || '', email: p.email || '', phone: p.phone || '', keys: old.keys || [], prevBan: old.deleted ? null : (BANS[id] || null) };
+    await setDoc(doc(db, 'bans', id), mark);
+    await deleteDoc(doc(db, 'players', id));
+    BANS[id] = mark; PL = PL.filter(x => x.id !== id); ARCH.push(Object.assign({ id }, data, { archivedAt: mark.at }));
+    renderPlayers(); $('allN').textContent = 'החשבון של ' + (p.name || '—') + ' הועבר לארכיון.';
+  } catch (x) { $('allN').textContent = 'המחיקה נכשלה: ' + (x.code || x.message); }
+}
+async function restoreAcct(id) {
+  const a = ARCH.find(x => x.id === id); if (!a) return;
+  try {
+    const { id: _, archivedAt, archivedBy, ...data } = a;
+    await setDoc(doc(db, 'players', id), data);
+    const mark = BANS[id] || {};
+    if (mark.prevBan) await setDoc(doc(db, 'bans', id), mark.prevBan); else await deleteDoc(doc(db, 'bans', id));
+    await deleteDoc(doc(db, 'archive', id));
+    if (mark.prevBan) BANS[id] = mark.prevBan; else delete BANS[id];
+    ARCH = ARCH.filter(x => x.id !== id); PL.push(Object.assign({ id }, data));
+    renderPlayers(); $('archN').textContent = 'החשבון של ' + (a.name || '—') + ' שוחזר.';
+  } catch (x) { $('archN').textContent = 'השחזור נכשל: ' + (x.code || x.message); }
+}
+async function purgeAcct(id) {
+  try { await deleteDoc(doc(db, 'archive', id)); ARCH = ARCH.filter(x => x.id !== id); renderPlayers(); $('archN').textContent = 'החשבון נמחק לצמיתות. הוא נשאר חסום.'; }
+  catch (x) { $('archN').textContent = 'המחיקה נכשלה: ' + (x.code || x.message); }
+}
 async function unban(id) {
   try { const b = BANS[id] || {}; for (const k of (b.keys || [])) await deleteDoc(doc(db, 'blocked', k)); await deleteDoc(doc(db, 'bans', id)); delete BANS[id]; renderPlayers(); }
   catch (x) { $('allN').textContent = 'ביטול החסימה נכשל: ' + (x.code || x.message); }
@@ -200,7 +242,8 @@ async function unban(id) {
 addEventListener('keydown', e => { if (e.key === 'Escape') $('dlg').classList.remove('on'); });
 async function loadAll() {
   try {
-    const [ps, es, bs] = await Promise.all([getDocs(collection(db, 'players')), getDocs(query(collection(db, 'events'), orderBy('ts', 'desc'), limit(5000))), getDocs(collection(db, 'bans'))]);
+    const [ps, es, bs, as] = await Promise.all([getDocs(collection(db, 'players')), getDocs(query(collection(db, 'events'), orderBy('ts', 'desc'), limit(5000))), getDocs(collection(db, 'bans')), getDocs(collection(db, 'archive'))]);
+    ARCH = as.docs.map(d => Object.assign({ id: d.id }, d.data()));
     BANS = {}; bs.docs.forEach(d => { BANS[d.id] = d.data(); });
     PL = ps.docs.map(d => Object.assign({ id: d.id }, d.data()));
     render(PL, es.docs.map(d => d.data()));
