@@ -101,7 +101,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabu
     <div class="card"><h3>הכנסות</h3><p class="s">רכישות יהלומים</p><div class="money"><b>₪0</b><span>רכישת יהלומים עדיין מסומנת "בקרוב". כשנחבר תשלומים, ההכנסות יופיעו כאן.</span></div>
       <div class="bars" id="eco" style="margin-top:14px"></div></div>
     <div class="card"><h3>אתר ההורדה</h3><p class="s">מכל הזמנים</p><div class="bars" id="fun"></div></div>
-    <div class="card" style="grid-column:1/-1"><h3>השחקנים המובילים</h3><p class="s">20 השחקנים בשלב הגבוה ביותר</p><div class="scroll"><table><thead><tr><th>#</th><th>שם</th><th>שלב</th><th>כוכבים</th><th>זמן משחק</th><th>משחקים</th><th>מכשיר</th><th>חשבון</th><th>נראה לאחרונה</th></tr></thead><tbody id="top"></tbody></table></div></div>
+    <div class="card" style="grid-column:1/-1"><h3>השחקנים המובילים</h3><p class="s">20 השחקנים בשלב הגבוה ביותר. פרטי הקשר גלויים רק לך.</p><div class="scroll"><table><thead><tr><th>#</th><th>שם</th><th>אימייל</th><th>טלפון</th><th>שלב</th><th>כוכבים</th><th>זמן משחק</th><th>משחקים</th><th>מכשיר</th><th>חשבון</th><th>נראה לאחרונה</th></tr></thead><tbody id="top"></tbody></table></div></div>
     <div class="card" style="grid-column:1/-1"><h3>אירועים אחרונים</h3><p class="s">50 האחרונים מהאתר ומהמשחק</p><div class="scroll"><table><thead><tr><th>זמן</th><th>אירוע</th><th>מכשיר</th><th>מקור</th></tr></thead><tbody id="ev"></tbody></table></div></div>
   </div>
 </div></main>
@@ -177,7 +177,7 @@ function render(P, E) {
   bars('eco', [['יהלומים אצל שחקנים', P.reduce((a, p) => a + (p.gems || 0), 0)], ['מטבעות אצל שחקנים', P.reduce((a, p) => a + (p.coins || 0), 0)], ['סקינים שנפתחו', P.reduce((a, p) => a + Math.max(0, (p.skins || 1) - 1), 0)]], 'var(--grn)');
   bars('fun', [['כניסות לאתר', evc('visit')], ['לחיצות על התקנה', evc('install_click')], ['התקנות שהושלמו', evc('install_done')], ['הורדות APK', evc('download_apk')], ['פתיחות משחק', evc('play_open')]], 'var(--hot)');
   $('top').innerHTML = P.slice().sort((a, b) => (b.lvl || 0) - (a.lvl || 0) || (b.stars || 0) - (a.stars || 0)).slice(0, 20).map((p, i) =>
-    `<tr><td>${i + 1}</td><td>${esc(p.name || 'אורח')}</td><td><b>${N(p.lvl)}</b></td><td>${N(p.stars)}</td><td>${hrs(p.pt || 0)}</td><td>${N(p.games)}</td><td>${esc(pfName(p.platform))}</td><td><span class="pill">${p.anon ? 'אורח' : esc(p.provider || '')}</span></td><td>${ago(ms(p.updated))}</td></tr>`).join('') || '<tr><td colspan="9">אין עדיין שחקנים</td></tr>';
+    `<tr><td>${i + 1}</td><td>${esc(p.name || 'אורח')}</td><td dir="ltr">${esc(p.email || '')}</td><td dir="ltr">${esc(p.phone || '')}</td><td><b>${N(p.lvl)}</b></td><td>${N(p.stars)}</td><td>${hrs(p.pt || 0)}</td><td>${N(p.games)}</td><td>${esc(pfName(p.platform))}</td><td><span class="pill">${p.anon ? 'אורח' : esc(p.provider || '')}</span></td><td>${ago(ms(p.updated))}</td></tr>`).join('') || '<tr><td colspan="11">אין עדיין שחקנים</td></tr>';
   $('ev').innerHTML = E.slice(0, 50).map(e => `<tr><td>${ago(ms(e.ts))}</td><td>${esc(EV[e.type] || e.type)}</td><td>${esc(PF[(e.platform || '').split('-')[0]] || e.platform || '')}</td><td>${e.page === 'site' ? 'אתר' : 'משחק'}</td></tr>`).join('') || '<tr><td colspan="4">אין עדיין אירועים</td></tr>';
 }
 function drawSeries() {

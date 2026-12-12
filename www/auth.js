@@ -1,6 +1,6 @@
 // הד – התחברות (Firebase Auth), שמירת התקדמות בענן (Firestore) ורישום אירועים לפאנל הניהול
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
-import { getAuth, GoogleAuthProvider, FacebookAuthProvider, OAuthProvider, signInWithPopup, signInWithCredential, signInAnonymously, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, FacebookAuthProvider, OAuthProvider, signInWithPopup, signInWithCredential, onAuthStateChanged, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, updateProfile, reload } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, addDoc, collection, serverTimestamp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 
 const cfg = window.HED_FIREBASE_CONFIG;
@@ -35,6 +35,20 @@ if (cfg && cfg.apiKey && !cfg.apiKey.startsWith('PASTE')) {
     if (!prov) throw new Error('provider not supported');
     return (await signInWithPopup(auth, prov())).user;
   }
+  async function signUpEmail(email, pass, name) {
+    const c = await createUserWithEmailAndPassword(auth, email, pass);
+    try { await updateProfile(c.user, { displayName: name }); } catch (e) {}
+    await sendEmailVerification(c.user);
+    return c.user;
+  }
+  async function signInEmail(email, pass) {
+    const c = await signInWithEmailAndPassword(auth, email, pass);
+    if (!c.user.emailVerified) { try { await sendEmailVerification(c.user); } catch (e) {} }
+    return c.user;
+  }
+  const resetPassword = email => sendPasswordResetEmail(auth, email);
+  async function reloadUser() { if (!auth.currentUser) return null; await reload(auth.currentUser); return auth.currentUser; }
+  async function resendVerify() { if (auth.currentUser) await sendEmailVerification(auth.currentUser); }
   async function load(uid) {
     const s = await getDoc(doc(db, 'players', uid));
     return s.exists() && s.data().save ? JSON.parse(s.data().save) : null;
@@ -44,6 +58,7 @@ if (cfg && cfg.apiKey && !cfg.apiKey.startsWith('PASTE')) {
     const stars = Object.values(d.stars || {}).reduce((a, b) => a + b, 0);
     await setDoc(doc(db, 'players', uid), {
       save: JSON.stringify(d), lvl: d.lvl || 1, name: (d.acct && d.acct.name) || '',
+      email: (u && u.email) || (d.acct && d.acct.email) || '', phone: (d.acct && d.acct.phone) || '',
       provider: (d.acct && d.acct.p) || 'אורח', anon: !!(u && u.isAnonymous), platform,
       pt: Math.round(d.pt || 0), games: st.games || 0, wins: st.wins || 0, fails: st.fails || 0,
       orbs: st.orbs || 0, near: st.near || 0, stars, coins: d.coins || 0, gems: d.gems || 0,
@@ -58,14 +73,14 @@ if (cfg && cfg.apiKey && !cfg.apiKey.startsWith('PASTE')) {
   window.HEDAuth = {
     ready: true, native, platform,
     providers: native ? enabled.filter(p => p === 'Google' || p === 'Facebook') : enabled,
-    signIn, load, save, track,
-    signOut: () => { signOut(auth).then(() => signInAnonymously(auth)).catch(() => {}); if (FA) FA.signOut().catch(() => {}); },
+    signIn, signUpEmail, signInEmail, resetPassword, reloadUser, resendVerify, load, save, track,
+    signOut: () => { signOut(auth).catch(() => {}); if (FA) FA.signOut().catch(() => {}); },
     current: () => auth.currentUser
   };
   window.dispatchEvent(new Event('hed-auth-ready'));
   let first = true;
   onAuthStateChanged(auth, u => {
-    if (!u) { signInAnonymously(auth).catch(() => {}); return; }
+    if (!u) return;
     if (first) { first = false; try { if (!sessionStorage.getItem('hed_open')) { sessionStorage.setItem('hed_open', '1'); track('play_open'); } } catch (e) {} }
     window.dispatchEvent(new Event('hed-auth-user'));
   });
