@@ -18,15 +18,16 @@ jobs:
       FB_CLIENT_TOKEN: ${{ secrets.FB_CLIENT_TOKEN }}
       KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
-      - uses: android-actions/setup-android@v3
+      - name: Android SDK
+        run: echo "ANDROID_HOME=$ANDROID_HOME" && ls "$ANDROID_HOME" | head
       - run: npm install
       - name: Install login plugin (only when Firebase is set up)
         if: env.GOOGLE_SERVICES_JSON != ''
@@ -58,8 +59,8 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
       - name: Game page
@@ -67,7 +68,7 @@ jobs:
           node scripts/make-play.js
           cp www/auth.js www/firebase-config.js site/
       - name: Put the APK on the site
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v5
         continue-on-error: true
         with:
           name: hed-apk
