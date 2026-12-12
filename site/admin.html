@@ -84,6 +84,21 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabu
 .note{color:var(--mut);font-size:13px;margin-top:10px}
 .money{display:flex;align-items:center;gap:14px}
 .money b{font-size:40px;font-weight:900;color:var(--grn)}
+.srch{width:100%;max-width:420px;font:inherit;font-size:16px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:#fff;margin-bottom:10px}
+.act{min-height:36px;padding:0 12px;border-radius:10px;font-weight:700;font-size:13px;white-space:nowrap}
+.act.ban{background:rgba(255,107,90,.16);color:var(--hot);border:1px solid rgba(255,107,90,.4)}
+.act.unban{background:rgba(74,214,109,.14);color:var(--grn);border:1px solid rgba(74,214,109,.4)}
+.st-b{color:var(--hot);font-weight:700}.st-ok{color:var(--grn)}
+#dlg{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(5,2,8,.7);padding:18px}
+#dlg.on{display:flex}
+#dlg .box{width:100%;max-width:440px;background:var(--card2);border:1px solid var(--line);border-radius:22px;padding:20px;display:grid;gap:12px}
+#dlg h3{margin:0;font-size:22px;font-weight:900}
+#dlg label{display:grid;gap:4px;font-weight:600;font-size:14px}
+#dlg textarea,#dlg select{font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:#fff}
+#dlg .ck{display:flex;gap:8px;align-items:center;font-weight:500}
+#dlg .row{display:flex;gap:10px;justify-content:flex-start}
+#dlg .go{background:var(--hot);color:#fff;font-weight:800;border-radius:12px;min-height:46px;padding:0 18px}
+#dlg .no{background:rgba(255,255,255,.08);border-radius:12px;min-height:46px;padding:0 18px;font-weight:700}
 </style>
 <main id="dash"><div class="wrap">
   <h2 class="hl" id="hl">טוען נתונים…</h2>
@@ -102,15 +117,27 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabu
       <div class="bars" id="eco" style="margin-top:14px"></div></div>
     <div class="card"><h3>אתר ההורדה</h3><p class="s">מכל הזמנים</p><div class="bars" id="fun"></div></div>
     <div class="card" style="grid-column:1/-1"><h3>השחקנים המובילים</h3><p class="s">20 השחקנים בשלב הגבוה ביותר. פרטי הקשר גלויים רק לך.</p><div class="scroll"><table><thead><tr><th>#</th><th>שם</th><th>אימייל</th><th>טלפון</th><th>שלב</th><th>כוכבים</th><th>זמן משחק</th><th>משחקים</th><th>מכשיר</th><th>חשבון</th><th>נראה לאחרונה</th></tr></thead><tbody id="top"></tbody></table></div></div>
+    <div class="card" style="grid-column:1/-1"><h3>כל השחקנים</h3><p class="s">חיפוש לפי שם, אימייל או טלפון. מכאן אפשר לחסום שחקן או לבטל חסימה.</p>
+      <input id="q" class="srch" type="search" placeholder="חיפוש שחקן…" aria-label="חיפוש שחקן">
+      <div class="scroll"><table><thead><tr><th>שם</th><th>אימייל</th><th>טלפון</th><th>שלב</th><th>נראה לאחרונה</th><th>מצב</th><th></th></tr></thead><tbody id="all"></tbody></table></div><p class="note" id="allN"></p></div>
+    <div class="card" style="grid-column:1/-1"><h3>שחקנים חסומים</h3><p class="s">כל החסימות הפעילות והסיבה שלהן</p><div class="scroll"><table><thead><tr><th>שם</th><th>אימייל</th><th>סיבה</th><th>עד</th><th>נחסם</th><th></th></tr></thead><tbody id="bans"></tbody></table></div></div>
     <div class="card" style="grid-column:1/-1"><h3>אירועים אחרונים</h3><p class="s">50 האחרונים מהאתר ומהמשחק</p><div class="scroll"><table><thead><tr><th>זמן</th><th>אירוע</th><th>מכשיר</th><th>מקור</th></tr></thead><tbody id="ev"></tbody></table></div></div>
   </div>
 </div></main>
 
+<div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dT"><div class="box">
+  <h3 id="dT">חסימת שחקן</h3><p class="note" id="dWho" style="margin:0"></p>
+  <label>סיבה (השחקן יראה אותה)<textarea id="dR" rows="2" maxlength="200" placeholder="למשל: שימוש בשם פוגעני"></textarea></label>
+  <label>משך החסימה<select id="dD"><option value="1">יום אחד</option><option value="7">שבוע</option><option value="30">חודש</option><option value="0" selected>לתמיד</option></select></label>
+  <label class="ck"><input type="checkbox" id="dK" checked> לחסום גם את המייל והטלפון שלו, כדי שלא יוכל לפתוח חשבון חדש</label>
+  <div class="err" id="dE"></div>
+  <div class="row"><button class="go" id="dGo">חסום</button><button class="no" id="dNo">ביטול</button></div>
+</div></div>
 <script src="firebase-config.js"></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
-import { getFirestore, collection, getDocs, query, orderBy, limit } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
+import { getFirestore, collection, getDocs, query, orderBy, limit, doc, setDoc, deleteDoc, getDoc } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const N = n => Number(n || 0).toLocaleString('he-IL');
@@ -134,11 +161,50 @@ const hrs = s => s < 3600 ? Math.round(s / 60) + ' דק׳' : (s / 3600).toFixed(
 const EV = { visit: 'כניסה לאתר', download_apk: 'הורדת APK', install_click: 'לחיצה על התקנה', install_done: 'התקנה הושלמה', play_open: 'פתיחת המשחק' };
 const PF = { ios: 'אייפון', android: 'אנדרואיד', windows: 'Windows', mac: 'מק', other: 'אחר' };
 const pfName = p => { if (!p) return 'לא ידוע'; const [o, k] = p.split('-'); return (PF[o] || o) + (k === 'app' ? ' · אפליקציה' : k === 'installed' ? ' · מותקן' : k === 'browser' ? ' · דפדפן' : ''); };
-let series = {}, cur = 'active';
+let series = {}, cur = 'active', PL = [], BANS = {}, target = null;
+const isBan = id => { const b = BANS[id]; return b && (b.until == null || b.until > Date.now()) ? b : null; };
+const fmtD = t => t ? new Date(t).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' }) : 'לתמיד';
+const normPhone = p => String(p || '').replace(/[^\d]/g, '').replace(/^972/, '0');
+function renderPlayers() {
+  const q = $('q').value.trim().toLowerCase();
+  const rows = PL.filter(p => !q || [p.name, p.email, p.phone].some(v => String(v || '').toLowerCase().includes(q))).sort((a, b) => ms(b.updated) - ms(a.updated));
+  $('all').innerHTML = rows.slice(0, 200).map(p => { const b = isBan(p.id);
+    return `<tr><td>${esc(p.name || '—')}</td><td dir="ltr">${esc(p.email || '')}</td><td dir="ltr">${esc(p.phone || '')}</td><td>${N(p.lvl)}</td><td>${ago(ms(p.updated))}</td><td>${b ? `<span class="st-b">חסום${b.until ? ' עד ' + fmtD(b.until) : ''}</span>` : '<span class="st-ok">פעיל</span>'}</td><td>${b ? `<button class="act unban" data-un="${esc(p.id)}">בטל חסימה</button>` : `<button class="act ban" data-ban="${esc(p.id)}">חסום</button>`}</td></tr>`; }).join('') || '<tr><td colspan="7">לא נמצאו שחקנים</td></tr>';
+  $('allN').textContent = rows.length > 200 ? `מוצגים 200 מתוך ${N(rows.length)}. חפש כדי למצוא שחקן מסוים.` : `${N(rows.length)} שחקנים`;
+  const act = Object.entries(BANS).filter(([id]) => isBan(id));
+  $('bans').innerHTML = act.map(([id, b]) => `<tr><td>${esc(b.name || '—')}</td><td dir="ltr">${esc(b.email || '')}</td><td>${esc(b.reason || '')}</td><td>${fmtD(b.until)}</td><td>${ago(b.at)}</td><td><button class="act unban" data-un="${esc(id)}">בטל חסימה</button></td></tr>`).join('') || '<tr><td colspan="6">אין שחקנים חסומים</td></tr>';
+}
+$('q').addEventListener('input', renderPlayers);
+document.addEventListener('click', async e => {
+  const bb = e.target.closest('[data-ban]'), ub = e.target.closest('[data-un]');
+  if (bb) { target = PL.find(p => p.id === bb.dataset.ban); $('dWho').textContent = (target.name || '—') + (target.email ? ' · ' + target.email : ''); $('dR').value = ''; $('dE').textContent = ''; $('dlg').classList.add('on'); $('dR').focus(); }
+  if (ub) { if (!confirmUn(ub)) return; await unban(ub.dataset.un); }
+});
+function confirmUn(btn) { if (btn.dataset.sure) return true; btn.dataset.sure = '1'; btn.textContent = 'בטוח? לחץ שוב'; return false; }
+$('dNo').onclick = () => $('dlg').classList.remove('on');
+$('dGo').onclick = async () => {
+  const days = +$('dD').value, until = days ? Date.now() + days * 864e5 : null, reason = $('dR').value.trim();
+  const keys = []; if ($('dK').checked) { if (target.email) keys.push('e:' + target.email.toLowerCase()); if (target.phone) keys.push('p:' + normPhone(target.phone)); }
+  const data = { reason, until, at: Date.now(), by: auth.currentUser.email, name: target.name || '', email: target.email || '', phone: target.phone || '', keys };
+  $('dE').textContent = 'חוסם…';
+  try {
+    await setDoc(doc(db, 'bans', target.id), data);
+    for (const k of keys) await setDoc(doc(db, 'blocked', k), { uid: target.id, until, at: data.at });
+    BANS[target.id] = data; $('dlg').classList.remove('on'); renderPlayers();
+  } catch (x) { $('dE').textContent = 'החסימה נכשלה: ' + (x.code || x.message); }
+};
+async function unban(id) {
+  try { const b = BANS[id] || {}; for (const k of (b.keys || [])) await deleteDoc(doc(db, 'blocked', k)); await deleteDoc(doc(db, 'bans', id)); delete BANS[id]; renderPlayers(); }
+  catch (x) { $('allN').textContent = 'ביטול החסימה נכשל: ' + (x.code || x.message); }
+}
+addEventListener('keydown', e => { if (e.key === 'Escape') $('dlg').classList.remove('on'); });
 async function loadAll() {
   try {
-    const [ps, es] = await Promise.all([getDocs(collection(db, 'players')), getDocs(query(collection(db, 'events'), orderBy('ts', 'desc'), limit(5000)))]);
-    render(ps.docs.map(d => d.data()), es.docs.map(d => d.data()));
+    const [ps, es, bs] = await Promise.all([getDocs(collection(db, 'players')), getDocs(query(collection(db, 'events'), orderBy('ts', 'desc'), limit(5000))), getDocs(collection(db, 'bans'))]);
+    BANS = {}; bs.docs.forEach(d => { BANS[d.id] = d.data(); });
+    PL = ps.docs.map(d => Object.assign({ id: d.id }, d.data()));
+    render(PL, es.docs.map(d => d.data()));
+    renderPlayers();
   } catch (e) {
     $('hl').textContent = e.code === 'permission-denied' ? 'לחשבון הזה אין הרשאה לראות את הנתונים' : 'שגיאה בטעינת הנתונים';
     $('upd').textContent = e.code || e.message; $('kpis').innerHTML = '';

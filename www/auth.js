@@ -1,7 +1,7 @@
 // הד – התחברות (Firebase Auth), שמירת התקדמות בענן (Firestore) ורישום אירועים לפאנל הניהול
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
 import { getAuth, GoogleAuthProvider, FacebookAuthProvider, OAuthProvider, signInWithPopup, signInWithCredential, onAuthStateChanged, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, updateProfile, reload } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, addDoc, collection, serverTimestamp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
+import { getFirestore, doc, getDoc, setDoc, addDoc, collection, serverTimestamp, onSnapshot } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 
 const cfg = window.HED_FIREBASE_CONFIG;
 if (cfg && cfg.apiKey && !cfg.apiKey.startsWith('PASTE')) {
@@ -35,7 +35,8 @@ if (cfg && cfg.apiKey && !cfg.apiKey.startsWith('PASTE')) {
     if (!prov) throw new Error('provider not supported');
     return (await signInWithPopup(auth, prov())).user;
   }
-  async function signUpEmail(email, pass, name) {
+  async function signUpEmail(email, pass, name, phone) {
+    if (await isBlocked(email, phone)) { const e = new Error('blocked'); e.code = 'hed/blocked'; throw e; }
     const c = await createUserWithEmailAndPassword(auth, email, pass);
     try { await updateProfile(c.user, { displayName: name }); } catch (e) {}
     await sendEmailVerification(c.user);
@@ -49,6 +50,16 @@ if (cfg && cfg.apiKey && !cfg.apiKey.startsWith('PASTE')) {
   const resetPassword = email => sendPasswordResetEmail(auth, email);
   async function reloadUser() { if (!auth.currentUser) return null; await reload(auth.currentUser); return auth.currentUser; }
   async function resendVerify() { if (auth.currentUser) await sendEmailVerification(auth.currentUser); }
+  const activeBan = b => b && (b.until == null || b.until > Date.now()) ? b : null;
+  async function checkBan(uid) { try { const s = await getDoc(doc(db, 'bans', uid)); return s.exists() ? activeBan(s.data()) : null; } catch (e) { return null; } }
+  let unwatch = null;
+  function watchBan(uid, cb) { if (unwatch) unwatch(); unwatch = onSnapshot(doc(db, 'bans', uid), s => cb(s.exists() ? activeBan(s.data()) : null), () => {}); }
+  const normPhone = p => String(p || '').replace(/[^\d]/g, '').replace(/^972/, '0');
+  async function isBlocked(email, phone) {
+    const keys = []; if (email) keys.push('e:' + email.trim().toLowerCase()); if (phone) keys.push('p:' + normPhone(phone));
+    for (const k of keys) { try { const s = await getDoc(doc(db, 'blocked', k)); if (s.exists() && activeBan(s.data())) return true; } catch (e) {} }
+    return false;
+  }
   async function load(uid) {
     const s = await getDoc(doc(db, 'players', uid));
     return s.exists() && s.data().save ? JSON.parse(s.data().save) : null;
@@ -73,7 +84,7 @@ if (cfg && cfg.apiKey && !cfg.apiKey.startsWith('PASTE')) {
   window.HEDAuth = {
     ready: true, native, platform,
     providers: native ? enabled.filter(p => p === 'Google' || p === 'Facebook') : enabled,
-    signIn, signUpEmail, signInEmail, resetPassword, reloadUser, resendVerify, load, save, track,
+    checkBan, watchBan, isBlocked, signIn, signUpEmail, signInEmail, resetPassword, reloadUser, resendVerify, load, save, track,
     signOut: () => { signOut(auth).catch(() => {}); if (FA) FA.signOut().catch(() => {}); },
     current: () => auth.currentUser
   };
