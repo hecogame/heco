@@ -7,13 +7,44 @@ return request.auth != null && request.auth.token.email == 'idanbukay@gmail.com'
 function banned(uid) {
 return exists(/databases/$(database)/documents/bans/$(uid)) && (get(/databases/$(database)/documents/bans/$(uid)).data.until == null || get(/databases/$(database)/documents/bans/$(uid)).data.until > request.time.toMillis());
 }
+function since() {
+return (request.time.toMillis() - resource.data.updated.toMillis()) / 60000.0;
+}
+function crossed(f, v) {
+return request.resource.data.get(f, 0) >= v && resource.data.get(f, 0) < v;
+}
+function bonusGems() {
+return (crossed('pt', 3600) ? 3 : 0) + (crossed('pt', 10800) ? 8 : 0) + (crossed('pt', 36000) ? 60 : 0) + (crossed('pt', 86400) ? 200 : 0) + (crossed('pt', 180000) ? 300 : 0) + (crossed('pt', 360000) ? 600 : 0) + (crossed('lvl', 500) ? 25 : 0) + (crossed('lvl', 1000) ? 50 : 0) + (crossed('lvl', 5000) ? 150 : 0);
+}
+function bonusCoins() {
+return (crossed('pt', 36000) ? 5000 : 0) + (crossed('pt', 86400) ? 20000 : 0) + (crossed('pt', 180000) ? 30000 : 0) + (crossed('pt', 360000) ? 60000 : 0);
+}
+function adminGrant(uid) {
+let d = request.resource.data;
+return d.get('editRev', 0) > resource.data.get('editRev', 0) && exists(/databases/$(database)/documents/edits/$(uid)) && get(/databases/$(database)/documents/edits/$(uid)).data.rev == d.editRev;
+}
+function fairProgress(uid) {
+let d = request.resource.data;
+let o = resource.data;
+return adminGrant(uid) || (
+d.lvl <= o.lvl + 3 + since() * 3 &&
+d.gems <= o.gems + 30 + since() * 1 + bonusGems() &&
+d.coins <= o.coins + 6000 + since() * 600 + bonusCoins() &&
+d.get('echo', 0) <= (('echo' in o) ? o.echo + 1 : 30) &&
+d.get('pt', 0) <= o.get('pt', 0) + since() * 60 + 300);
+}
+function freshPlayer() {
+let d = request.resource.data;
+return d.lvl <= 5 && d.gems <= 40 && d.coins <= 3000 && d.get('echo', 0) == 0;
+}
 function validPlayer() {
 let d = request.resource.data;
-return d.keys().hasOnly(['save', 'lvl', 'name', 'email', 'phone', 'provider', 'anon', 'platform', 'pt', 'games', 'wins', 'fails', 'orbs', 'near', 'stars', 'coins', 'gems', 'skins', 'created', 'flag', 'updated']) && d.save is string && d.save.size() < 200000 && d.lvl is int && d.lvl >= 1 && d.lvl <= 10000 && d.name is string && d.name.size() <= 60 && d.gems is int && d.gems >= 0 && d.gems <= 1000000 && d.coins is int && d.coins >= 0 && d.coins <= 100000000 && d.updated == request.time && (resource == null || d.lvl <= resource.data.lvl + 60);
+return d.keys().hasOnly(['save', 'lvl', 'name', 'email', 'phone', 'provider', 'anon', 'platform', 'pt', 'games', 'wins', 'fails', 'orbs', 'near', 'stars', 'coins', 'gems', 'skins', 'created', 'flag', 'echo', 'editRev', 'updated']) && d.save is string && d.save.size() < 200000 && d.lvl is int && d.lvl >= 1 && d.lvl <= 10000 && d.name is string && d.name.size() <= 60 && d.gems is int && d.gems >= 0 && d.gems <= 1000000 && d.coins is int && d.coins >= 0 && d.coins <= 100000000 && d.updated == request.time;
 }
 match /players/{uid} {
 allow read: if request.auth != null && request.auth.uid == uid;
-allow create, update: if request.auth != null && request.auth.uid == uid && request.auth.token.firebase.sign_in_provider != 'anonymous' && !banned(uid) && validPlayer();
+allow create: if request.auth != null && request.auth.uid == uid && request.auth.token.firebase.sign_in_provider != 'anonymous' && !banned(uid) && validPlayer() && freshPlayer();
+allow update: if request.auth != null && request.auth.uid == uid && request.auth.token.firebase.sign_in_provider != 'anonymous' && !banned(uid) && validPlayer() && fairProgress(uid);
 allow read, write: if isAdmin();
 }
 match /bans/{uid} {

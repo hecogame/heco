@@ -73,7 +73,12 @@ if (cfg && cfg.apiKey && !cfg.apiKey.startsWith('PASTE')) {
   }
   async function load(uid) {
     const s = await getDoc(doc(db, 'players', uid));
-    return s.exists() && s.data().save ? JSON.parse(s.data().save) : null;
+    if (!s.exists() || !s.data().save) return null;
+    const d = s.data(); let v = {}; try { v = JSON.parse(d.save); } catch (e) {}
+    // the checked top-level numbers win over the free-form save blob
+    v.lvl = d.lvl || 1; v.coins = d.coins || 0; v.gems = d.gems || 0; v.echo = d.echo || 0;
+    v._cloud = { lvl: v.lvl, coins: v.coins, gems: v.gems, echo: v.echo, pt: d.pt || 0, hasEcho: 'echo' in d };
+    return v;
   }
   async function save(uid, d) {
     const u = auth.currentUser, st = d.st || {};
@@ -86,8 +91,9 @@ if (cfg && cfg.apiKey && !cfg.apiKey.startsWith('PASTE')) {
       pt: I(d.pt), games: I(st.games), wins: I(st.wins), fails: I(st.fails),
       orbs: I(st.orbs), near: I(st.near), stars: I(stars), coins: I(d.coins), gems: I(d.gems),
       skins: I((d.skins || []).length), created: I(d.created), flag: d.flag ? 1 : 0,
+      echo: I(d.echo), editRev: I(d.editRev),
       updated: serverTimestamp()
-    }, { merge: true });
+    }, { merge: true }).catch(e => { if (e && e.code === 'permission-denied') window.dispatchEvent(new CustomEvent('hed-save-denied')); throw e; });
   }
   function track(type) {
     try { addDoc(collection(db, 'events'), { type, platform, page: 'game', ts: serverTimestamp() }).catch(() => {}); } catch (e) {}
