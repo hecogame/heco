@@ -1,6 +1,6 @@
 // הד – התחברות (Firebase Auth), שמירת התקדמות בענן (Firestore) ורישום אירועים לפאנל הניהול
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
-import { getAuth, GoogleAuthProvider, FacebookAuthProvider, OAuthProvider, signInWithPopup, signInWithCredential, onAuthStateChanged, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, updateProfile, reload } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, FacebookAuthProvider, OAuthProvider, signInWithPopup, signInWithCredential, onAuthStateChanged, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, updateProfile, reload, reauthenticateWithCredential, reauthenticateWithPopup, EmailAuthProvider } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, addDoc, collection, serverTimestamp, onSnapshot } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 
 const cfg = window.HED_FIREBASE_CONFIG;
@@ -47,6 +47,15 @@ if (cfg && cfg.apiKey && !cfg.apiKey.startsWith('PASTE')) {
     if (!c.user.emailVerified) { try { await sendEmailVerification(c.user); } catch (e) {} }
     return c.user;
   }
+  const authKind = () => { const u = auth.currentUser; if (!u) return null; return u.providerData.some(p => p.providerId === 'password') ? 'password' : 'google'; };
+  async function verifyIdentity(pass, email) {
+    const u = auth.currentUser; if (!u) { const e = new Error('noauth'); e.code = 'hed/noauth'; throw e; }
+    if (authKind() === 'password') { await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, String(pass || ''))); return true; }
+    if (String(email || '').trim().toLowerCase() !== String(u.email || '').toLowerCase()) { const e = new Error('email'); e.code = 'hed/email-mismatch'; throw e; }
+    if (native) { if (!FA) throw new Error('auth plugin missing'); const r = await FA.signInWithGoogle({ skipNativeAuth: true }); await reauthenticateWithCredential(u, GoogleAuthProvider.credential(r.credential && r.credential.idToken)); return true; }
+    const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account', max_age: '0', login_hint: u.email || '' });
+    await reauthenticateWithPopup(u, p); return true;
+  }
   const resetPassword = email => sendPasswordResetEmail(auth, email);
   async function reloadUser() { if (!auth.currentUser) return null; await reload(auth.currentUser); return auth.currentUser; }
   async function resendVerify() { if (auth.currentUser) await sendEmailVerification(auth.currentUser); }
@@ -87,7 +96,7 @@ if (cfg && cfg.apiKey && !cfg.apiKey.startsWith('PASTE')) {
   window.HEDAuth = {
     ready: true, native, platform,
     providers: native ? enabled.filter(p => p === 'Google' || p === 'Facebook') : enabled,
-    checkBan, watchBan, watchEdits, isBlocked, signIn, signUpEmail, signInEmail, resetPassword, reloadUser, resendVerify, load, save, track,
+    checkBan, watchBan, watchEdits, isBlocked, authKind, verifyIdentity, signIn, signUpEmail, signInEmail, resetPassword, reloadUser, resendVerify, load, save, track,
     signOut: () => { signOut(auth).catch(() => {}); if (FA) FA.signOut().catch(() => {}); },
     current: () => auth.currentUser
   };
