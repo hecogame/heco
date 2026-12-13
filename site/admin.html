@@ -152,6 +152,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabu
     <label>שלב<input id="eL" type="number" min="1" max="10000"></label>
     <label>מטבעות<input id="eC" type="number" min="0"></label>
     <label>יהלומים<input id="eG" type="number" min="0"></label>
+    <label>מטבעות הד<input id="eH" type="number" min="0" max="100000"></label>
     <label>מגנים במלאי<input id="eS" type="number" min="0" max="999"></label>
     <label>תוספות זמן במלאי<input id="eTm" type="number" min="0" max="999"></label>
   </div>
@@ -240,17 +241,17 @@ $('dGo').onclick = async () => {
 let eTarget = null;
 function openEdit(id) {
   const p = PL.find(x => x.id === id); if (!p) return; eTarget = p;
-  let inv = {}; try { inv = (JSON.parse(p.save || '{}').inv) || {}; } catch (e) {}
+  let inv = {}, echo = 0; try { const sv = JSON.parse(p.save || '{}'); inv = sv.inv || {}; echo = sv.echo || 0; } catch (e) {}
   $('eWho').textContent = (p.name || '—') + (p.email ? ' · ' + p.email : '');
   $('eN').value = p.name || ''; $('eP').value = p.phone || ''; $('eL').value = p.lvl || 1; $('eC').value = p.coins || 0; $('eG').value = p.gems || 0;
-  $('eS').value = inv.shield || 0; $('eTm').value = inv.time || 0; $('eK').checked = false; $('eM').value = ''; $('eE').textContent = '';
+  $('eH').value = echo; $('eS').value = inv.shield || 0; $('eTm').value = inv.time || 0; $('eK').checked = false; $('eM').value = ''; $('eE').textContent = '';
   $('edl').classList.add('on');
 }
 $('eNo').onclick = () => $('edl').classList.remove('on');
 $('eGo').onclick = async () => {
   const p = eTarget, I = (v, a, b) => Math.max(a, Math.min(b, Math.floor(+v || 0)));
   const ed = { uid: p.id, rev: Date.now(), by: auth.currentUser.email, name: $('eN').value.trim().slice(0, 14) || p.name || '', phone: $('eP').value.trim().slice(0, 20),
-    lvl: I($('eL').value, 1, 10000), coins: I($('eC').value, 0, 1e8), gems: I($('eG').value, 0, 1e6), shield: I($('eS').value, 0, 999), time: I($('eTm').value, 0, 999),
+    lvl: I($('eL').value, 1, 10000), coins: I($('eC').value, 0, 1e8), gems: I($('eG').value, 0, 1e6), echo: I($('eH').value, 0, 1e5), shield: I($('eS').value, 0, 999), time: I($('eTm').value, 0, 999),
     allSkins: $('eK').checked, note: $('eM').value.trim().slice(0, 120) };
   $('eE').style.color = ''; $('eE').textContent = 'שומר…';
   try {
