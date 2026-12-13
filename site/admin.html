@@ -131,9 +131,11 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabu
     </div>
     <div class="card"><h3>איפה השחקנים נמצאים</h3><p class="s">לפי השלב הנוכחי של כל שחקן</p><div class="bars" id="lv"></div></div>
     <div class="card"><h3>מאיזה מכשיר משחקים</h3><p class="s">מערכת הפעלה ואופן ההתקנה</p><div class="bars" id="pf"></div></div>
-    <div class="card"><h3>הכנסות</h3><p class="s">רכישות יהלומים</p><div class="money"><b>₪0</b><span>רכישת יהלומים עדיין מסומנת "בקרוב". כשנחבר תשלומים, ההכנסות יופיעו כאן.</span></div>
+    <div class="card"><h3>הכנסות</h3><p class="s">רכישות יהלומים</p><div class="money"><b id="revT">₪0</b><span id="revS">עדיין אין רכישות מאושרות.</span></div>
       <div class="bars" id="eco" style="margin-top:14px"></div></div>
     <div class="card"><h3>אתר ההורדה</h3><p class="s">מכל הזמנים</p><div class="bars" id="fun"></div></div>
+    <div class="card" style="grid-column:1/-1"><h3>רכישות ממתינות לאישור</h3><p class="s">השווה כל שורה לתשלום שהגיע ל־PayPal: אותו סכום, ואותו קוד בהערה לתשלום. רק אחרי זה לחץ "אשר", והיהלומים ייכנסו לשחקן מיד.</p>
+      <div class="scroll"><table><thead><tr><th>מתי</th><th>שחקן</th><th>אימייל</th><th>קוד</th><th>חבילה</th><th>סכום</th><th></th></tr></thead><tbody id="payq"></tbody></table></div><p class="note" id="payN"></p></div>
     <div class="card" style="grid-column:1/-1"><h3>השחקנים המובילים</h3><p class="s">20 השחקנים בשלב הגבוה ביותר. פרטי הקשר גלויים רק לך.</p><div class="scroll"><table><thead><tr><th>#</th><th>שם</th><th>אימייל</th><th>טלפון</th><th>שלב</th><th>כוכבים</th><th>זמן משחק</th><th>משחקים</th><th>מכשיר</th><th>חשבון</th><th>נראה לאחרונה</th></tr></thead><tbody id="top"></tbody></table></div></div>
     <div class="card" style="grid-column:1/-1"><h3>כל השחקנים</h3><p class="s">חיפוש לפי שם, אימייל או טלפון. מכאן אפשר לערוך חשבון, לחסום שחקן או למחוק אותו.</p>
       <input id="q" class="srch" type="search" placeholder="חיפוש שחקן…" aria-label="חיפוש שחקן">
@@ -189,7 +191,7 @@ onAuthStateChanged(auth, u => {
   $('gate').style.display = ok ? 'none' : 'grid'; $('dash').style.display = ok ? 'block' : 'none';
   $('who').textContent = ok ? u.email : ''; $('ref').hidden = $('out').hidden = !ok;
   clearInterval(timer);
-  if (ok) { loadAll(); timer = setInterval(loadAll, 60000); }
+  if (ok) { loadAll(); timer = setInterval(() => { if (!document.hidden) loadAll(); }, 600000); }
 });
 const ms = t => t && t.toMillis ? t.toMillis() : (typeof t === 'number' ? t : 0);
 const dayKey = d => { const x = new Date(d); return x.getFullYear() + '-' + (x.getMonth() + 1) + '-' + x.getDate(); };
@@ -198,11 +200,31 @@ const hrs = s => s < 3600 ? Math.round(s / 60) + ' דק׳' : (s / 3600).toFixed(
 const EV = { visit: 'כניסה לאתר', download_apk: 'הורדת APK', install_click: 'לחיצה על התקנה', install_done: 'התקנה הושלמה', play_open: 'פתיחת המשחק' };
 const PF = { ios: 'אייפון', android: 'אנדרואיד', windows: 'Windows', mac: 'מק', other: 'אחר' };
 const pfName = p => { if (!p) return 'לא ידוע'; const [o, k] = p.split('-'); return (PF[o] || o) + (k === 'app' ? ' · אפליקציה' : k === 'installed' ? ' · מותקן' : k === 'browser' ? ' · דפדפן' : ''); };
-let series = {}, cur = 'active', PL = [], BANS = {}, ARCH = [], target = null;
+let series = {}, cur = 'active', PL = [], BANS = {}, ARCH = [], EDITS = {}, target = null;
 const suspect = p => { const r = []; if (p.flag) r.push('שינוי ידני בנתונים'); if ((p.lvl || 1) - 1 > (p.wins || 0) + 3) r.push('שלב גבוה ממספר הניצחונות'); if ((p.gems || 0) > 3000 && (p.pt || 0) < 3600) r.push('הרבה יהלומים בזמן קצר'); return r; };
 const isBan = id => { const b = BANS[id]; return b && (b.until == null || b.until > Date.now()) ? b : null; };
 const fmtD = t => t ? new Date(t).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' }) : 'לתמיד';
 const normPhone = p => String(p || '').replace(/[^\d]/g, '').replace(/^972/, '0');
+function pendOf(p) { let sv = {}; try { sv = JSON.parse(p.save || '{}'); } catch (e) {} const ed = EDITS[p.id] || {}, done = new Set([...(ed.grants || []).map(g => g.id), ...(ed.rejects || [])]);
+  return (sv.pend || []).filter(q => q && q.s === 'wait' && !done.has(q.id)); }
+function renderPay() {
+  const rows = []; PL.forEach(p => pendOf(p).forEach(q => rows.push([p, q]))); rows.sort((a, b) => b[1].t - a[1].t);
+  $('payq').innerHTML = rows.map(([p, q]) => `<tr><td>${ago(q.t)}</td><td>${esc(p.name || '—')}</td><td dir="ltr">${esc(p.email || '')}</td><td dir="ltr"><b>${esc(q.id)}</b></td><td>${N(q.g)} יהלומים</td><td>₪${esc(q.p)}</td><td style="white-space:nowrap"><button class="act unban" data-pay="ok" data-u="${esc(p.id)}" data-c="${esc(q.id)}">אשר</button> <button class="act purge" data-pay="no" data-u="${esc(p.id)}" data-c="${esc(q.id)}">דחה</button></td></tr>`).join('') || '<tr><td colspan="7">אין רכישות שממתינות לאישור</td></tr>';
+  let tot = 0, n = 0, today = 0; Object.values(EDITS).forEach(e => (e.grants || []).forEach(g => { const v = parseFloat(g.p) || 0; tot += v; n++; if (Date.now() - (g.at || 0) < 864e5) today += v; }));
+  $('revT').textContent = '₪' + tot.toLocaleString('he-IL', { maximumFractionDigits: 2 });
+  $('revS').textContent = n ? `${N(n)} רכישות מאושרות · ₪${today.toLocaleString('he-IL', { maximumFractionDigits: 2 })} ב־24 השעות האחרונות` : 'עדיין אין רכישות מאושרות.';
+}
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-pay]'); if (!b) return;
+  const p = PL.find(x => x.id === b.dataset.u); if (!p) return; const q = pendOf(p).find(x => x.id === b.dataset.c); if (!q) return;
+  const okk = b.dataset.pay === 'ok';
+  if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = okk ? `לאשר ₪${q.p}?` : 'בטוח?'; return; }
+  b.disabled = true; const prev = EDITS[p.id] || {};
+  const ed = { uid: p.id, rev: Date.now(), by: auth.currentUser.email, kind: 'pay', grants: (prev.grants || []).slice(-150), rejects: (prev.rejects || []).slice(-150) };
+  if (okk) ed.grants.push({ id: q.id, g: q.g, p: q.p, at: Date.now() }); else ed.rejects.push(q.id);
+  try { await setDoc(doc(db, 'edits', p.id), ed); EDITS[p.id] = ed; renderPay(); $('payN').textContent = okk ? `אושר: ${q.g} יהלומים ל־${p.name || 'השחקן'}.` : `הרכישה ${q.id} נדחתה.`; }
+  catch (x) { b.disabled = false; $('payN').textContent = 'הפעולה נכשלה: ' + (x.code || x.message); }
+});
 function renderPlayers() {
   const q = $('q').value.trim().toLowerCase();
   const rows = PL.filter(p => !q || [p.name, p.email, p.phone].some(v => String(v || '').toLowerCase().includes(q))).sort((a, b) => ms(b.updated) - ms(a.updated));
@@ -252,10 +274,10 @@ $('eGo').onclick = async () => {
   const p = eTarget, I = (v, a, b) => Math.max(a, Math.min(b, Math.floor(+v || 0)));
   const ed = { uid: p.id, rev: Date.now(), by: auth.currentUser.email, name: $('eN').value.trim().slice(0, 14) || p.name || '', phone: $('eP').value.trim().slice(0, 20),
     lvl: I($('eL').value, 1, 10000), coins: I($('eC').value, 0, 1e8), gems: I($('eG').value, 0, 1e6), echo: I($('eH').value, 0, 1e5), shield: I($('eS').value, 0, 999), time: I($('eTm').value, 0, 999),
-    allSkins: $('eK').checked, note: $('eM').value.trim().slice(0, 120) };
+    allSkins: $('eK').checked, note: $('eM').value.trim().slice(0, 120), kind: 'edit', grants: (EDITS[p.id] || {}).grants || [], rejects: (EDITS[p.id] || {}).rejects || [] };
   $('eE').style.color = ''; $('eE').textContent = 'שומר…';
   try {
-    await setDoc(doc(db, 'edits', p.id), ed);
+    await setDoc(doc(db, 'edits', p.id), ed); EDITS[p.id] = ed;
     await setDoc(doc(db, 'players', p.id), { name: ed.name, phone: ed.phone, lvl: ed.lvl, coins: ed.coins, gems: ed.gems }, { merge: true });
     Object.assign(p, { name: ed.name, phone: ed.phone, lvl: ed.lvl, coins: ed.coins, gems: ed.gems });
     $('edl').classList.remove('on'); renderPlayers(); $('allN').textContent = 'החשבון של ' + (ed.name || '—') + ' עודכן. השחקן יקבל את השינויים מיד, או בפעם הבאה שייכנס.';
@@ -298,12 +320,13 @@ async function unban(id) {
 addEventListener('keydown', e => { if (e.key === 'Escape') { $('dlg').classList.remove('on'); $('edl').classList.remove('on'); } });
 async function loadAll() {
   try {
-    const [ps, es, bs, as] = await Promise.all([getDocs(collection(db, 'players')), getDocs(query(collection(db, 'events'), orderBy('ts', 'desc'), limit(1500))), getDocs(collection(db, 'bans')), getDocs(collection(db, 'archive'))]);
+    const [ps, es, bs, as, eds] = await Promise.all([getDocs(collection(db, 'players')), getDocs(query(collection(db, 'events'), orderBy('ts', 'desc'), limit(1500))), getDocs(collection(db, 'bans')), getDocs(collection(db, 'archive')), getDocs(collection(db, 'edits'))]);
+    EDITS = {}; eds.docs.forEach(d => { EDITS[d.id] = d.data(); });
     ARCH = as.docs.map(d => Object.assign({ id: d.id }, d.data()));
     BANS = {}; bs.docs.forEach(d => { BANS[d.id] = d.data(); });
     PL = ps.docs.map(d => Object.assign({ id: d.id }, d.data()));
     render(PL, es.docs.map(d => d.data()));
-    renderPlayers();
+    renderPlayers(); renderPay();
   } catch (e) {
     $('hl').textContent = e.code === 'permission-denied' ? 'לחשבון הזה אין הרשאה לראות את הנתונים' : 'שגיאה בטעינת הנתונים';
     $('upd').textContent = e.code || e.message; $('kpis').innerHTML = '';
@@ -319,7 +342,7 @@ function render(P, E) {
   const lvls = P.map(p => p.lvl || 1), maxL = Math.max(0, ...lvls), avgL = lvls.length ? lvls.reduce((a, b) => a + b, 0) / lvls.length : 0;
   const dls = evc('download_apk') + evc('install_done');
   $('hl').textContent = `${N(P.length)} שחקנים · ${N(act(1))} שיחקו היום`;
-  $('upd').textContent = 'עודכן ' + new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) + ' · מתעדכן לבד כל דקה';
+  $('upd').textContent = 'עודכן ' + new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) + ' · מתעדכן לבד כל 10 דקות (או בכפתור רענון)';
   const K = [
     ['שחקנים בסך הכול', N(P.length), `${N(signed)} מחוברים · ${N(P.length - signed)} אורחים`, 'acc'],
     ['פעילים היום', N(act(1)), `${N(act(7))} בשבוע · ${N(act(30))} בחודש`, 'grn'],
