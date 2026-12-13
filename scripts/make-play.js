@@ -10,7 +10,7 @@ const tags = `<meta http-equiv="Content-Security-Policy" content="default-src 's
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="הד">
+<meta name="apple-mobile-web-app-title" content="HECO">
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})</script>`;
 h = h.replace('</head>', tags + '\n</head>');
 fs.writeFileSync('site/play.html', h);

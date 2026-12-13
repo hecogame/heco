@@ -67,6 +67,7 @@ jobs:
         run: |
           node scripts/make-play.js
           cp www/auth.js www/firebase-config.js site/
+          mkdir -p site/lang && cp www/lang/*.json site/lang/
       - name: Put the APK on the site
         uses: actions/download-artifact@v5
         continue-on-error: true

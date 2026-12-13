@@ -1,23 +1,48 @@
 {
-  "name": "הד – האויב היחיד שלך הוא אתה",
-  "short_name": "הד",
-  "description": "משחק ארקייד: כל תנועה שלך חוזרת כהד שאסור לגעת בו.",
-  "lang": "he",
-  "dir": "rtl",
+  "name": "HECO – Your only enemy is you",
+  "short_name": "HECO",
+  "description": "An arcade game where every move you make comes back as an echo you must not touch. 10,000 levels.",
+  "lang": "en",
+  "dir": "ltr",
   "start_url": "play.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#07030b",
   "theme_color": "#12071a",
-  "categories": ["games"],
+  "categories": [
+    "games"
+  ],
   "icons": [
-    {"src": "img/icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "img/icon-512.png", "sizes": "512x512", "type": "image/png"},
-    {"src": "img/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {
+      "src": "img/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "img/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
   "screenshots": [
-    {"src": "img/shot-game.jpg", "sizes": "560x1211", "type": "image/jpeg", "form_factor": "narrow"},
-    {"src": "img/shot-map.jpg", "sizes": "560x1211", "type": "image/jpeg", "form_factor": "narrow"}
+    {
+      "src": "img/shot-game.jpg",
+      "sizes": "560x1211",
+      "type": "image/jpeg",
+      "form_factor": "narrow"
+    },
+    {
+      "src": "img/shot-map.jpg",
+      "sizes": "560x1211",
+      "type": "image/jpeg",
+      "form_factor": "narrow"
+    }
   ]
 }
