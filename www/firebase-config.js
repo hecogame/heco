@@ -7,5 +7,6 @@ window.HED_FIREBASE_CONFIG = {
   messagingSenderId: "867205682919",
   appId: "1:867205682919:web:65112f956d4c9e8f3bf442"
 };
-// כפתורי ההתחברות שעובדים כרגע. כדי להוסיף את Facebook או את Apple: מפעילים אותם ב-Firebase ומוסיפים לרשימה.
+// כפתורי ההתחברות שמוצגים במשחק. אפשרויות: Google, Apple, Facebook, Microsoft, GitHub, X, Yahoo.
+// מוסיפים שם לרשימה רק אחרי שהספק הופעל ב-Firebase (Authentication > Sign-in method), אחרת הכפתור יחזיר שגיאה.
 window.HED_FIREBASE_CONFIG.providers = ["Google"];

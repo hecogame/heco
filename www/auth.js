@@ -1,6 +1,6 @@
 // הד – התחברות (Firebase Auth), שמירת התקדמות בענן (Firestore) ורישום אירועים לפאנל הניהול
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
-import { getAuth, GoogleAuthProvider, FacebookAuthProvider, OAuthProvider, signInWithPopup, signInWithCredential, onAuthStateChanged, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, updateProfile, reload, reauthenticateWithCredential, reauthenticateWithPopup, EmailAuthProvider } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, FacebookAuthProvider, GithubAuthProvider, TwitterAuthProvider, OAuthProvider, signInWithPopup, signInWithCredential, onAuthStateChanged, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, updateProfile, reload, reauthenticateWithCredential, reauthenticateWithPopup, EmailAuthProvider } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, addDoc, collection, serverTimestamp, onSnapshot } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 
 const cfg = window.HED_FIREBASE_CONFIG;
@@ -17,6 +17,17 @@ if (cfg && cfg.apiKey && !cfg.apiKey.startsWith('PASTE')) {
   const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
   const platform = native ? os + '-app' : standalone ? os + '-installed' : os + '-browser';
 
+  // כל דרכי ההתחברות שהמשחק יודע לעבוד איתן. מה שמוצג בפועל נקבע ב-firebase-config.js (providers)
+  const PROV = {
+    Google: () => new GoogleAuthProvider(),
+    Apple: () => { const p = new OAuthProvider('apple.com'); p.addScope('email'); p.addScope('name'); return p; },
+    Facebook: () => { const p = new FacebookAuthProvider(); p.addScope('email'); return p; },
+    Microsoft: () => { const p = new OAuthProvider('microsoft.com'); p.setCustomParameters({ prompt: 'select_account' }); return p; },
+    GitHub: () => { const p = new GithubAuthProvider(); p.addScope('user:email'); return p; },
+    X: () => new TwitterAuthProvider(),
+    Yahoo: () => new OAuthProvider('yahoo.com')
+  };
+  const PID = { 'google.com': 'Google', 'apple.com': 'Apple', 'facebook.com': 'Facebook', 'microsoft.com': 'Microsoft', 'github.com': 'GitHub', 'twitter.com': 'X', 'yahoo.com': 'Yahoo' };
   async function signIn(name) {
     if (native) {
       if (!FA) throw new Error('auth plugin missing');
@@ -30,8 +41,7 @@ if (cfg && cfg.apiKey && !cfg.apiKey.startsWith('PASTE')) {
       } else throw new Error('provider not supported');
       return (await signInWithCredential(auth, cred)).user;
     }
-    const prov = { Google: () => new GoogleAuthProvider(), Facebook: () => new FacebookAuthProvider(),
-      Microsoft: () => new OAuthProvider('microsoft.com'), Apple: () => new OAuthProvider('apple.com') }[name];
+    const prov = PROV[name];
     if (!prov) throw new Error('provider not supported');
     return (await signInWithPopup(auth, prov())).user;
   }
@@ -47,13 +57,23 @@ if (cfg && cfg.apiKey && !cfg.apiKey.startsWith('PASTE')) {
     if (!c.user.emailVerified) { try { await sendEmailVerification(c.user); } catch (e) {} }
     return c.user;
   }
-  const authKind = () => { const u = auth.currentUser; if (!u) return null; return u.providerData.some(p => p.providerId === 'password') ? 'password' : 'google'; };
+  const provOf = u => { const d = (u && u.providerData) || []; if (d.some(p => p.providerId === 'password')) return 'password'; for (const p of d) if (PID[p.providerId]) return PID[p.providerId]; return null; };
+  const authKind = () => { const u = auth.currentUser; if (!u) return null; const k = provOf(u); return k === 'password' ? 'password' : k === 'Google' ? 'google' : k ? 'oauth' : 'google'; };
+  const providerName = () => { const k = provOf(auth.currentUser); return k && k !== 'password' ? k : null; };
   async function verifyIdentity(pass, email) {
     const u = auth.currentUser; if (!u) { const e = new Error('noauth'); e.code = 'hed/noauth'; throw e; }
     if (authKind() === 'password') { await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, String(pass || ''))); return true; }
-    if (String(email || '').trim().toLowerCase() !== String(u.email || '').toLowerCase()) { const e = new Error('email'); e.code = 'hed/email-mismatch'; throw e; }
-    if (native) { if (!FA) throw new Error('auth plugin missing'); const r = await FA.signInWithGoogle({ skipNativeAuth: true }); await reauthenticateWithCredential(u, GoogleAuthProvider.credential(r.credential && r.credential.idToken)); return true; }
-    const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account', max_age: '0', login_hint: u.email || '' });
+    if (u.email && String(email || '').trim().toLowerCase() !== String(u.email || '').toLowerCase()) { const e = new Error('email'); e.code = 'hed/email-mismatch'; throw e; }
+    const name = providerName() || 'Google';
+    if (native) {
+      if (!FA) throw new Error('auth plugin missing');
+      if (name === 'Facebook') { const r = await FA.signInWithFacebook({ skipNativeAuth: true }); await reauthenticateWithCredential(u, FacebookAuthProvider.credential(r.credential && r.credential.accessToken)); return true; }
+      const r = await FA.signInWithGoogle({ skipNativeAuth: true }); await reauthenticateWithCredential(u, GoogleAuthProvider.credential(r.credential && r.credential.idToken)); return true;
+    }
+    const p = PROV[name]();
+    if (name === 'Google') p.setCustomParameters({ prompt: 'select_account', max_age: '0', login_hint: u.email || '' });
+    else if (name === 'Microsoft') p.setCustomParameters({ prompt: 'login', login_hint: u.email || '' });
+    else if (name === 'Facebook') p.setCustomParameters({ auth_type: 'reauthenticate' });
     await reauthenticateWithPopup(u, p); return true;
   }
   const resetPassword = email => sendPasswordResetEmail(auth, email);
@@ -102,7 +122,7 @@ if (cfg && cfg.apiKey && !cfg.apiKey.startsWith('PASTE')) {
   window.HEDAuth = {
     ready: true, native, platform,
     providers: native ? enabled.filter(p => p === 'Google' || p === 'Facebook') : enabled,
-    checkBan, watchBan, watchEdits, isBlocked, authKind, verifyIdentity, signIn, signUpEmail, signInEmail, resetPassword, reloadUser, resendVerify, load, save, track,
+    checkBan, watchBan, watchEdits, isBlocked, authKind, providerName, verifyIdentity, signIn, signUpEmail, signInEmail, resetPassword, reloadUser, resendVerify, load, save, track,
     signOut: () => { signOut(auth).catch(() => {}); if (FA) FA.signOut().catch(() => {}); },
     current: () => auth.currentUser
   };
